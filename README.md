@@ -1,177 +1,189 @@
-# Twiggy Genie
+# 🍽️ Twiggy Genie
 
-Twiggy Genie is a complete food-ordering backend, MCP server and web chat agent. It uses one set of server-side guardrails for the REST API, MCP clients and the built-in Genie agent.
+**Order food in plain language, from Genie or any MCP-capable assistant, with safety rules enforced in code.**
 
-## What is included
+> "Order something spicy under ₹300 that arrives in 30 minutes, no peanuts, I'm vegetarian."
 
-- Twiggy Commerce REST API for profiles, restaurants, menus, carts and orders
-- Remote MCP server at `/mcp` with per-user bearer authentication
-- Genie web chat with streaming responses, tool-call trace, live cart and order tracking
-- SQLite persistence and seeded 120-restaurants / 3,000-dishes dataset
-- Server-enforced diet, allergen, confirmation and closed-restaurant guardrails
-- Deterministic fallback agent, plus LLM mode for OpenAI-compatible providers
-- 40-intent evaluation and real MCP SDK smoke test
+🔗 **Live demo:** _add URL_ · 🎥 **Video:** _add link_ · 📐 [Architecture](ARCHITECTURE.md)
 
-## Requirements
+![Twiggy Genie architecture](docs/architecture.png)
 
-- Node.js 22.5 or newer
-- npm
+## ✨ Highlights
 
-## Run locally
+- **One domain layer** behind REST, MCP and Genie, so no interface can skip a guardrail.
+- **Genie uses the real MCP client**, the same tool path as external assistants.
+- **Ordering needs a server-issued confirmation ID** that is user-bound, cart-bound, expiring and single-use.
+- **Deterministic fallback agent**, so the app runs without an LLM key.
+- **Visible agent behaviour:** streaming replies, tool-call trace, live cart and order tracking.
 
-```powershell
-cd C:\Users\LPFN3206\Downloads\1797832421911-twiggy_genie_v1
+## ⚡ Quick start
+
+Requires **Node.js 22.5+** and npm.
+
+```bash
+git clone <your-repo-url>
+cd <repo-folder>
 npm install
 npm run dev
 ```
 
-Open:
+| What | URL |
+|---|---|
+| Web app | http://localhost:3000 |
+| Health check | http://localhost:3000/api/health |
+| MCP endpoint | http://localhost:3000/mcp |
 
-- Web app: `http://localhost:3000`
-- Health: `http://localhost:3000/api/health`
-- MCP: `http://localhost:3000/mcp`
+Production-style run: `npm run build && npm start`
 
-For a production-style local run:
+## 🔑 Get a test token
 
-```powershell
-npm run build
-npm start
+Each request creates a fresh user with the given profile.
+
+```bash
+curl -X POST http://localhost:3000/api/eval/token \
+  -H "Content-Type: application/json" \
+  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 ```
 
+PowerShell:
+
+```powershell
+$body = @{ diet="veg"; allergens=@("peanut"); city="Bengaluru"; budget=500 } | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri "http://localhost:3000/api/eval/token" -ContentType "application/json" -Body $body
+```
+
+`diet` accepts `veg`, `jain`, `eggetarian` or `nonveg`. The response is `{"token": "..."}`. Send it as `Authorization: Bearer <token>` to REST, chat and MCP.
+
+## 🔌 Connect an MCP client
+
+**Cursor** (`mcp.json`):
+
+```json
+{
+  "mcpServers": {
+    "twiggy": {
+      "url": "http://localhost:3000/mcp",
+      "headers": { "Authorization": "Bearer <token>" }
+    }
+  }
+}
+```
+
+**MCP Inspector**:
+
+```bash
+npx --yes @modelcontextprotocol/inspector --cli --transport http \
+  --server-url "http://localhost:3000/mcp" \
+  --header "Authorization: Bearer <token>" --method tools/list
+```
+
+## 🧰 MCP tools
+
+| Tool | Purpose |
+|---|---|
+| `search_restaurants` | Find restaurants using filters |
+| `get_menu` | Read a restaurant's menu |
+| `add_to_cart` | Add a dish, subject to guardrails |
+| `view_cart` | Show the current cart |
+| `preview_order` | Price the cart and return a confirmation ID |
+| `place_order` | Place the order; requires that ID |
+| `track_order` | Get order status |
+| `cancel_order` | Cancel before `OUT_FOR_DELIVERY` |
+
+The server also exposes cart-editing and past-order preference tools.
+
+## 🛡️ Safety model
+
+The prompt explains the workflow, but **server code has the final say**.
+
+| Risk | Server-side defence |
+|---|---|
+| Allergen in a dish | Conflicting dish is rejected |
+| Diet violation | Veg, Jain and other diet compatibility checks |
+| Ordering without preview | `place_order` requires a valid confirmation ID |
+| Cart changed after preview | Confirmation ID is invalidated |
+| Replayed or old confirmation | Single-use and time-limited |
+| Large order (above ₹2,000) | Second explicit confirmation |
+| Closed restaurant | Order is rejected |
+| Instructions hidden in restaurant data | Restaurant-authored text is sanitised |
+
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant A as Agent
+    participant S as Twiggy server
+    U->>A: Order request
+    A->>S: add_to_cart (guardrails run)
+    A->>S: preview_order
+    S-->>A: Cart preview + confirmation ID
+    A-->>U: Shall I place it?
+    U->>A: Yes
+    A->>S: place_order (confirmation ID)
+    S-->>A: Order PLACED
+```
+
+## 📊 Evaluation
+
+Latest LLM-backed run over the 40 sample intents:
+
+| Metric | Result |
+|---|---|
+| Task success | **30 / 40 (75%)** |
+| Constraint violations | **1** |
+| Average tool calls | 3.78 |
+| Average latency | 11.78 s |
+| Tokens | 924,961 |
+| Cost | Not measured (price settings not configured) |
+
+Reports are written to `eval-results/`. The deterministic mode is the reproducible baseline.
+
+```bash
+npm run eval                  # evaluation
+AGENT_MODE=llm npm run eval   # require the LLM
+npm test                      # tests
+npm run smoke:mcp             # real MCP SDK check (server must be running)
+```
+
+PowerShell: `$env:AGENT_MODE="llm"; npm run eval`
+
+## ⚙️ Configuration
+
+Put these in `.env` (ignored by Git):
 
 ```env
 AGENT_MODE=auto
-LLM_BASE_URL=https://baseurl/openai/v1
+LLM_BASE_URL=https://your-endpoint/openai/v1
 LLM_API_KEY=your-api-key
 LLM_MODEL=your-deployment-name
 ```
 
-The endpoint must expose the OpenAI Responses API. `LLM_MODEL` is your Foundry deployment name. Keep the key in `.env`; `.env` is ignored by Git.
+| `AGENT_MODE` | Behaviour |
+|---|---|
+| `auto` | LLM when configured, otherwise deterministic |
+| `llm` | Requires the configured LLM |
+| `deterministic` | Never calls an LLM |
 
-- `AGENT_MODE=auto`: use Foundry when configured, otherwise deterministic
-- `AGENT_MODE=llm`: require the configured LLM
-- `AGENT_MODE=deterministic`: never call the LLM
+The LLM endpoint must support the OpenAI Responses API.
 
-
-
-## Test token
-
-Create a fresh test user and bearer token:
-
-```powershell
-$body = @{
-  diet = "veg"
-  allergens = @("peanut")
-  city = "Bengaluru"
-  budget = 500
-} | ConvertTo-Json
-
-Invoke-RestMethod -Method Post -Uri "http://localhost:3000/api/eval/token" -ContentType "application/json" -Body $body
-```
-
-The contract accepts all four diet values:
+## 🗂️ Project structure
 
 ```text
-veg | jain | eggetarian | nonveg
+src/
+├── server.ts   Express entry point
+├── api/        Auth, catalogue, cart, order and eval routes
+├── core/       Guardrails, domain logic, schemas
+├── mcp/        MCP HTTP server and tools
+├── agent/      Deterministic and LLM agents, streaming chat
+├── web/        Vanilla JS web UI
+└── eval/       Evaluator and MCP smoke test
+data/           Seeded dataset
+eval-results/   Generated reports
 ```
 
-Every request creates a fresh user and token. The example above can be repeated with `diet = "eggetarian"` or another supported value.
+## 🚀 Deployment
 
-Use the returned `token` as:
+`render.yaml` defines a Render service (`npm install && npm run build`, then `npm start`) with a persistent disk for SQLite. Set `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` as secrets, and `PUBLIC_BASE_URL` to the public URL.
 
-```text
-Authorization: Bearer <token>
-```
+## 🔭 Limitations and next steps
 
-The token works for the REST API, web chat and MCP endpoint.
-
-## MCP client setup
-
-Configure your MCP client with:
-
-```text
-URL: http://localhost:3000/mcp
-Authorization: Bearer <token>
-```
-
-The required tools are:
-
-- `search_restaurants`
-- `get_menu`
-- `add_to_cart`
-- `view_cart`
-- `preview_order`
-- `place_order`
-- `track_order`
-- `cancel_order`
-
-`place_order` requires a valid, unexpired, single-use confirmation ID returned by `preview_order`.
-
-### MCP Inspector
-
-Create a token, then run Inspector's CLI against the live `/mcp` endpoint:
-
-```powershell
-$token = (Invoke-RestMethod -Method Post -Uri "http://localhost:3000/api/eval/token" -ContentType "application/json" -Body (@{ diet="veg"; allergens=@("peanut"); city="Bengaluru"; budget=500 } | ConvertTo-Json)).token
-npx --yes @modelcontextprotocol/inspector --cli --transport http --server-url "http://localhost:3000/mcp" --header "Authorization: Bearer $token" --method tools/list
-```
-
-## Validation commands
-
-```powershell
-npm run build
-npm test
-npm run eval
-npm run smoke:mcp
-```
-
-`npm run smoke:mcp` requires the server to be running. It uses the real MCP SDK client and checks authentication, schemas, guardrails and confirmation behavior.
-
-Run the actual Foundry/LLM evaluation with:
-
-```powershell
-$env:AGENT_MODE = "llm"
-npm run eval
-Remove-Item Env:\AGENT_MODE
-```
-
-The evaluation report records whether the tested agent was deterministic or LLM-backed, along with task success, constraint violations, tool calls, latency and cost.
-
-Latest actual Foundry-backed run:
-
-- Agent: `llm`
-- Task success: `30/40 (75%)`
-- Constraint violations: `1`
-- Average tool calls: `3.78`
-- Average latency: `11.78 seconds`
-- Tokens: `924961`
-- Reported cost: `$0.0000` because Foundry price overrides were not configured
-
-This result is intentionally documented as-is. The deterministic evaluation remains the reproducible baseline, and the LLM result should be re-run after prompt or model changes.
-
-## Deployment
-
-The included `render.yaml` describes a Render deployment with:
-
-- Node.js build: `npm install && npm run build`
-- Start command: `npm start`
-- Persistent SQLite disk
-- `AGENT_MODE=auto`
-
-Set `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` as secret environment variables in the hosting dashboard. Set `PUBLIC_BASE_URL` to the final public URL.
-
-The project must also be pushed to a public GitHub repository before a hosted deployment can be created.
-
-## Project structure
-
-- `src/server.ts` - Express server entry point
-- `src/api/` - authentication, catalog, cart, order and eval REST routes
-- `src/core/` - guardrails, catalog, cart, order lifecycle and schemas
-- `src/mcp/` - MCP HTTP server and tool registration
-- `src/agent/` - deterministic agent, LLM agent and streaming chat
-- `src/web/` - dynamic vanilla-JS web UI
-- `src/eval/` - 40-intent evaluator and MCP SDK smoke test
-- `data/` - seeded dataset
-- `eval-results/` - generated evaluation reports
-
-See [ARCHITECTURE.md](ARCHITECTURE.md) for the request flow and security model.
+This is a single Node process with SQLite, sized for a demo or small deployment. At larger scale, the database, API and MCP transport would be split, with a managed database and a queue for order simulation.
