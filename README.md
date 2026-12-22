@@ -38,14 +38,11 @@ npm run build
 npm start
 ```
 
-## Configure Microsoft Foundry
-
-Copy `.env.example` to `.env`, then set:
 
 ```env
 AGENT_MODE=auto
-LLM_BASE_URL=https://your-resource.cognitiveservices.azure.com/openai/v1
-LLM_API_KEY=your-foundry-key
+LLM_BASE_URL=https://baseurl/openai/v1
+LLM_API_KEY=your-api-key
 LLM_MODEL=your-deployment-name
 ```
 
@@ -55,7 +52,7 @@ The endpoint must expose the OpenAI Responses API. `LLM_MODEL` is your Foundry d
 - `AGENT_MODE=llm`: require the configured LLM
 - `AGENT_MODE=deterministic`: never call the LLM
 
-Do not put a real key in a committed file or in the README.
+
 
 ## Test token
 
