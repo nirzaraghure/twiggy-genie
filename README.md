@@ -6,7 +6,7 @@
 
 🔗 **Live demo:** _add URL_ · 🎥 **Video:** _add link_ · 📐 [Architecture](ARCHITECTURE.md)
 
-![Twiggy Genie architecture](docs/architecture.png)
+![Twiggy Genie architecture](docs/architecture.svg)
 
 ## ✨ Highlights
 
