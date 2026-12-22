@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: twiggy-genie
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: AGENT_MODE
+        value: auto
+      - key: PUBLIC_BASE_URL
+        sync: false
+      - key: LLM_BASE_URL
+        sync: false
+      - key: LLM_API_KEY
+        sync: false
+      - key: LLM_MODEL
+        sync: false
+      - key: DB_FILE
+        value: /var/data/twiggy.db
+    disk:
+      name: twiggy-data
+      mountPath: /var/data
+      sizeGB: 1

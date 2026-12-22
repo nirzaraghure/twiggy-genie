@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Twiggy Genie — food ordering that respects your diet</title>
+    <meta name="description" content="Twiggy Genie: an AI food-ordering agent that respects your diet and allergens, previews every order and orders over MCP." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23157f57'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23fff'%3E%F0%9F%A7%9E%3C/text%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <!-- ============================== AUTH SCREEN ============================== -->
+    <div id="auth-screen" class="auth-screen hidden">
+      <div class="auth-card">
+        <div class="brand brand-lg">
+          <span class="brand-mark" aria-hidden="true">🧞</span>
+          <div>
+            <div class="brand-name">Twiggy Genie</div>
+            <div class="brand-tag">Food ordering that respects your diet &amp; allergies</div>
+          </div>
+        </div>
+
+        <div class="tabs" role="tablist">
+          <button type="button" id="tab-login" class="tab active" role="tab">Log in</button>
+          <button type="button" id="tab-signup" class="tab" role="tab">Create account</button>
+        </div>
+
+        <form id="login-form" class="form" autocomplete="on">
+          <label class="field">
+            <span>Email</span>
+            <input type="email" name="email" id="login-email" placeholder="you@example.com" required />
+          </label>
+          <label class="field">
+            <span>Password</span>
+            <input type="password" name="password" id="login-password" placeholder="Your password" required />
+          </label>
+          <div id="login-error" class="form-error hidden"></div>
+          <button type="submit" class="btn btn-primary btn-block">Log in</button>
+        </form>
+
+        <form id="signup-form" class="form hidden" autocomplete="on">
+          <div class="grid-2">
+            <label class="field">
+              <span>Name</span>
+              <input type="text" name="name" id="signup-name" placeholder="Asha Rao" required maxlength="80" />
+            </label>
+            <label class="field">
+              <span>City</span>
+              <select id="signup-city" name="city" required></select>
+            </label>
+          </div>
+          <div class="grid-2">
+            <label class="field">
+              <span>Email</span>
+              <input type="email" name="email" id="signup-email" placeholder="you@example.com" required />
+            </label>
+            <label class="field">
+              <span>Password</span>
+              <input type="password" name="password" id="signup-password" placeholder="At least 6 characters" minlength="6" required />
+            </label>
+          </div>
+          <label class="field">
+            <span>Delivery address <small>(optional)</small></span>
+            <input type="text" name="address" id="signup-address" placeholder="Flat, street, landmark" maxlength="200" />
+          </label>
+          <div class="grid-2">
+            <label class="field">
+              <span>Diet <small>(hard constraint)</small></span>
+              <select id="signup-diet" name="diet"></select>
+            </label>
+            <label class="field">
+              <span>Usual budget ₹ <small>(soft hint)</small></span>
+              <input type="number" id="signup-budget" name="budget" min="50" step="50" value="500" />
+            </label>
+          </div>
+          <fieldset class="field checks-field">
+            <legend>Allergens to avoid <small>(hard constraint)</small></legend>
+            <div id="signup-allergens" class="checks"></div>
+          </fieldset>
+          <div id="signup-error" class="form-error hidden"></div>
+          <button type="submit" class="btn btn-primary btn-block">Create account &amp; meet Genie</button>
+        </form>
+
+        <p class="fineprint">
+          Every dish is checked against your diet and allergens in server code. Genie always shows a preview and waits for your
+          explicit <strong>yes</strong> before placing an order — and asks again for orders above ₹2,000.
+        </p>
+      </div>
+    </div>
+
+    <!-- ============================== APP SHELL ============================== -->
+    <div id="app" class="app hidden">
+      <!-- Left: conversations + account -->
+      <aside id="sidebar" class="sidebar" aria-label="Conversations">
+        <div class="sidebar-top">
+          <div class="brand">
+            <span class="brand-mark" aria-hidden="true">🧞</span>
+            <span class="brand-name">Twiggy Genie</span>
+          </div>
+          <button type="button" id="new-chat-btn" class="btn btn-primary btn-block">＋ New chat</button>
+        </div>
+        <div class="sidebar-section-title">Conversations</div>
+        <div id="session-list" class="session-list"></div>
+        <div class="sidebar-bottom">
+          <div id="user-card" class="user-card"></div>
+          <div class="sidebar-actions">
+            <button type="button" id="edit-profile-btn" class="btn btn-ghost btn-sm">⚙ Profile</button>
+            <button type="button" id="logout-btn" class="btn btn-ghost btn-sm">Log out</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Center: conversation -->
+      <main class="chat">
+        <header class="chat-header">
+          <button type="button" id="sidebar-toggle-btn" class="btn btn-icon mobile-only" aria-label="Toggle conversations">☰</button>
+          <div class="chat-header-main">
+            <h1 id="chat-title">Genie</h1>
+            <div id="agent-pill" class="agent-pill" title="Active agent backend">…</div>
+          </div>
+          <div class="chat-header-actions">
+            <button type="button" id="history-btn" class="btn btn-ghost btn-sm">Order history</button>
+            <button type="button" id="sound-toggle-btn" class="btn btn-icon" aria-label="Toggle order sounds" aria-pressed="true">🔔</button>
+            <button type="button" id="context-toggle-btn" class="btn btn-ghost btn-sm mobile-only">Cart &amp; order</button>
+          </div>
+        </header>
+
+        <div id="chat-feed" class="chat-feed" aria-live="polite"></div>
+        <section id="journey-panel" class="journey-panel hidden" aria-live="polite"></section>
+
+        <div id="suggestions" class="suggestions" aria-label="Suggested replies"></div>
+
+        <form id="composer" class="composer">
+          <button type="button" id="mic-btn" class="btn btn-icon hidden" title="Voice input" aria-label="Voice input">🎤</button>
+          <textarea
+            id="composer-input"
+            rows="1"
+            placeholder="Tell Genie what you're craving… e.g. “something spicy under ₹300”"
+            autocomplete="off"
+            aria-label="Message Genie"
+          ></textarea>
+          <button type="submit" id="send-btn" class="btn btn-primary">Send</button>
+          <button type="button" id="stop-btn" class="btn btn-ghost hidden">Stop</button>
+        </form>
+      </main>
+
+      <!-- Right: profile, live cart, latest order -->
+      <aside id="context" class="context" aria-label="Profile, cart and order">
+        <div class="context-head mobile-only">
+          <span>Your order</span>
+          <button type="button" id="context-close-btn" class="btn btn-icon" aria-label="Close panel">✕</button>
+        </div>
+        <section class="panel" id="profile-panel">
+          <div class="panel-head">
+            <h2>Your profile</h2>
+            <button type="button" id="edit-profile-btn-2" class="btn btn-ghost btn-sm">Edit</button>
+          </div>
+          <div id="profile-summary"></div>
+        </section>
+
+        <section class="panel" id="cart-panel">
+          <div class="panel-head">
+            <h2>Live cart</h2>
+            <span class="panel-badge" id="cart-badge"></span>
+          </div>
+          <div id="cart-body">
+            <p class="muted">Your cart is empty.</p>
+          </div>
+        </section>
+
+        <section class="panel" id="order-panel">
+          <div class="panel-head">
+            <h2>Latest order</h2>
+            <span class="panel-badge" id="order-badge"></span>
+          </div>
+          <div id="order-body">
+            <p class="muted">No orders yet.</p>
+          </div>
+        </section>
+      </aside>
+      <div id="drawer-backdrop" class="drawer-backdrop"></div>
+    </div>
+
+    <!-- ============================== ORDER HISTORY ============================== -->
+    <div id="history-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="history-modal-title">
+      <div class="modal-card history-card">
+        <div class="modal-head">
+          <h2 id="history-modal-title">Order history</h2>
+          <button type="button" id="history-close-btn" class="btn btn-icon" aria-label="Close">✕</button>
+        </div>
+        <p class="history-intro">Select an order to track its status or review its items.</p>
+        <div id="history-list" class="history-list">
+          <p class="muted">Loading orders…</p>
+        </div>
+        <div id="history-detail" class="history-detail hidden">
+          <button type="button" id="history-back-btn" class="btn btn-ghost btn-sm">← Back to order history</button>
+          <div id="history-detail-body"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================== PROFILE MODAL ============================== -->
+    <div id="profile-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2 id="profile-modal-title">Edit your profile</h2>
+          <button type="button" id="profile-close-btn" class="btn btn-icon" aria-label="Close">✕</button>
+        </div>
+        <form id="profile-form" class="form">
+          <div class="grid-2">
+            <label class="field">
+              <span>Name</span>
+              <input type="text" id="profile-name" maxlength="80" required />
+            </label>
+            <label class="field">
+              <span>City</span>
+              <select id="profile-city" required></select>
+            </label>
+          </div>
+          <label class="field">
+            <span>Delivery address</span>
+            <input type="text" id="profile-address" maxlength="200" placeholder="Flat, street, landmark" />
+          </label>
+          <div class="grid-2">
+            <label class="field">
+              <span>Diet <small>(hard constraint)</small></span>
+              <select id="profile-diet"></select>
+            </label>
+            <label class="field">
+              <span>Usual budget ₹ <small>(soft hint)</small></span>
+              <input type="number" id="profile-budget" min="50" step="50" />
+            </label>
+          </div>
+          <fieldset class="field checks-field">
+            <legend>Allergens to avoid <small>(hard constraint)</small></legend>
+            <div id="profile-allergens" class="checks"></div>
+          </fieldset>
+          <p class="fineprint fineprint-left">
+            Updating your profile re-checks your cart immediately and removes anything that no longer fits your diet or allergens.
+          </p>
+          <div id="profile-error" class="form-error hidden"></div>
+          <div class="modal-actions">
+            <button type="button" id="profile-cancel-btn" class="btn btn-ghost">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save profile</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
