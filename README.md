@@ -4,7 +4,7 @@
 
 > "Order something spicy under ₹300 that arrives in 30 minutes, no peanuts, I'm vegetarian."
 
-🔗 **Live demo:** _add URL_ · 🎥 **Video:** _add link_ · 📐 [Architecture](ARCHITECTURE.md)
+🔗 **Live demo:** [twiggy-genie-seven-fawn.vercel.app](https://twiggy-genie-seven-fawn.vercel.app/) · 🎥 **Video:** _add link_ · 📐 [Architecture](ARCHITECTURE.md)
 
 ![Twiggy Genie architecture](docs/architecture.svg)
 
@@ -172,6 +172,8 @@ The LLM endpoint must support the OpenAI Responses API.
 ## 🗂️ Project structure
 
 ```text
+api/
+└── index.ts    Vercel serverless entry point
 src/
 ├── server.ts   Express entry point
 ├── api/        Auth, catalogue, cart, order and eval routes
@@ -182,11 +184,12 @@ src/
 └── eval/       Evaluator and MCP smoke test
 data/           Seeded dataset
 eval-results/   Generated reports
+vercel.json     Vercel routing and build configuration
 ```
 
 ## 🚀 Deployment
 
-The repository includes a Vercel serverless adapter and `vercel.json`. For persistent state, create a free Turso database and set `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` in the Vercel project environment. The app automatically uses the free Turso database on Vercel; local development still uses the SQLite file configured by `DB_FILE`.
+The repository includes a Vercel serverless adapter and `vercel.json`. For persistent state, create a free Turso database and set `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` in the Vercel project environment. When these variables are present, the app uses the hosted Turso database; local development still uses the SQLite file configured by `DB_FILE`.
 
 Set `GEMINI_API_KEY` and `LLM_MODEL` (or your other LLM provider variables) in Vercel as production secrets. `PUBLIC_BASE_URL` and `MCP_SELF_URL` are derived from `VERCEL_URL` automatically.
 
@@ -194,4 +197,4 @@ Set `GEMINI_API_KEY` and `LLM_MODEL` (or your other LLM provider variables) in V
 
 ## 🔭 Limitations and next steps
 
-This is a single Node process with SQLite, sized for a demo or small deployment. At larger scale, the database, API and MCP transport would be split, with a managed database and a queue for order simulation.
+Local development uses a SQLite file. The Vercel deployment uses a hosted Turso database for persistent users, tokens, carts, orders and chat sessions. The order simulator advances due statuses when requests or its local timer run; a larger production deployment could move this to a scheduled worker or queue.

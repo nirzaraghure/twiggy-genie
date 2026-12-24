@@ -1,71 +1,92 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1120" viewBox="0 0 1600 1120" font-family="DejaVu Sans, Arial, sans-serif" xmlns:c2pa="http://c2pa.org/manifest">
-<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker></defs>
-<rect width="1600" height="1120" fill="#ffffff"/>
-<text x="800" y="48" font-size="30" fill="#0f172a" text-anchor="middle" font-weight="bold">Twiggy Genie: one domain layer, one set of guardrails</text>
-<rect x="80" y="90" width="430" height="110" rx="14" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
-<text x="295.0" y="124" font-size="21" fill="#0f172a" text-anchor="middle" font-weight="bold">Genie web app</text>
-<text x="295.0" y="154" font-size="16" fill="#334155" text-anchor="middle" font-weight="normal">Streaming chat, tool trace,</text>
-<text x="295.0" y="179" font-size="16" fill="#334155" text-anchor="middle" font-weight="normal">live cart, order tracking</text>
-<rect x="585" y="90" width="430" height="110" rx="14" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
-<text x="800.0" y="124" font-size="21" fill="#0f172a" text-anchor="middle" font-weight="bold">External MCP clients</text>
-<text x="800.0" y="154" font-size="16" fill="#334155" text-anchor="middle" font-weight="normal">Claude Desktop, Cursor,</text>
-<text x="800.0" y="179" font-size="16" fill="#334155" text-anchor="middle" font-weight="normal">MCP Inspector</text>
-<rect x="1090" y="90" width="430" height="110" rx="14" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
-<text x="1305.0" y="124" font-size="21" fill="#0f172a" text-anchor="middle" font-weight="bold">REST clients and tests</text>
-<text x="1305.0" y="154" font-size="16" fill="#334155" text-anchor="middle" font-weight="normal">Profile, catalogue, cart,</text>
-<text x="1305.0" y="179" font-size="16" fill="#334155" text-anchor="middle" font-weight="normal">orders, eval token</text>
-<rect x="40" y="260" width="1520" height="650" rx="20" fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="8 6"/>
-<text x="325" y="292" font-size="17" fill="#475569" text-anchor="start" font-weight="bold">Express server (one Node.js process)</text>
-<rect x="80" y="320" width="430" height="140" rx="14" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
-<text x="295.0" y="354" font-size="21" fill="#0f172a" text-anchor="middle" font-weight="bold">SSE chat</text>
-<text x="295.0" y="384" font-size="16" fill="#334155" text-anchor="middle" font-weight="normal">Deterministic planner or LLM agent</text>
-<text x="295.0" y="409" font-size="16" fill="#334155" text-anchor="middle" font-weight="normal">Calls tools through a real</text>
-<text x="295.0" y="434" font-size="16" fill="#334155" text-anchor="middle" font-weight="normal">MCP client with the user's token</text>
-<rect x="585" y="320" width="430" height="140" rx="14" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
-<text x="800.0" y="354" font-size="21" fill="#0f172a" text-anchor="middle" font-weight="bold">MCP server  /mcp</text>
-<text x="800.0" y="384" font-size="16" fill="#334155" text-anchor="middle" font-weight="normal">Streamable HTTP</text>
-<text x="800.0" y="409" font-size="16" fill="#334155" text-anchor="middle" font-weight="normal">Typed tools bound to one user</text>
-<rect x="1090" y="320" width="430" height="140" rx="14" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
-<text x="1305.0" y="354" font-size="21" fill="#0f172a" text-anchor="middle" font-weight="bold">Commerce REST API</text>
-<text x="1305.0" y="384" font-size="16" fill="#334155" text-anchor="middle" font-weight="normal">Bearer authentication</text>
-<text x="1305.0" y="409" font-size="16" fill="#334155" text-anchor="middle" font-weight="normal">Queries scoped by user ID</text>
-<line x1="295" y1="204" x2="295" y2="316" stroke="#475569" stroke-width="2.5" marker-end="url(#a)" marker-start="url(#a)"/>
-<line x1="800" y1="204" x2="800" y2="316" stroke="#475569" stroke-width="2.5" marker-end="url(#a)" marker-start="url(#a)"/>
-<line x1="1305" y1="204" x2="1305" y2="316" stroke="#475569" stroke-width="2.5" marker-end="url(#a)" marker-start="url(#a)"/>
-<line x1="514" y1="390" x2="581" y2="390" stroke="#475569" stroke-width="2.5" marker-end="url(#a)"/>
-<rect x="80" y="540" width="1440" height="130" rx="14" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
-<text x="800.0" y="574" font-size="21" fill="#0f172a" text-anchor="middle" font-weight="bold">Guardrails (enforced in code)</text>
-<text x="800.0" y="604" font-size="16" fill="#334155" text-anchor="middle" font-weight="normal">Diet and Jain checks  •  Allergen blocking  •  Closed restaurants  •  Single-restaurant cart</text>
-<text x="800.0" y="629" font-size="16" fill="#334155" text-anchor="middle" font-weight="normal">Extra confirmation above ₹2,000  •  Single-use, expiring confirmation ID  •  Restaurant text sanitised</text>
-<line x1="800" y1="464" x2="800" y2="536" stroke="#475569" stroke-width="2.5" marker-end="url(#a)"/>
-<line x1="1305" y1="464" x2="1305" y2="536" stroke="#475569" stroke-width="2.5" marker-end="url(#a)"/>
-<rect x="80" y="720" width="330" height="150" rx="14" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
-<text x="245.0" y="754" font-size="21" fill="#0f172a" text-anchor="middle" font-weight="bold">Auth</text>
-<text x="245.0" y="784" font-size="16" fill="#334155" text-anchor="middle" font-weight="normal">Users, tokens,</text>
-<text x="245.0" y="809" font-size="16" fill="#334155" text-anchor="middle" font-weight="normal">profiles</text>
-<rect x="450" y="720" width="330" height="150" rx="14" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
-<text x="615.0" y="754" font-size="21" fill="#0f172a" text-anchor="middle" font-weight="bold">Catalogue</text>
-<text x="615.0" y="784" font-size="16" fill="#334155" text-anchor="middle" font-weight="normal">Search, menus,</text>
-<text x="615.0" y="809" font-size="16" fill="#334155" text-anchor="middle" font-weight="normal">delivery ETA</text>
-<rect x="820" y="720" width="330" height="150" rx="14" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
-<text x="985.0" y="754" font-size="21" fill="#0f172a" text-anchor="middle" font-weight="bold">Cart and confirm</text>
-<text x="985.0" y="784" font-size="16" fill="#334155" text-anchor="middle" font-weight="normal">Cart fingerprint,</text>
-<text x="985.0" y="809" font-size="16" fill="#334155" text-anchor="middle" font-weight="normal">preview, place</text>
-<rect x="1190" y="720" width="330" height="150" rx="14" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
-<text x="1355.0" y="754" font-size="21" fill="#0f172a" text-anchor="middle" font-weight="bold">Order lifecycle</text>
-<text x="1355.0" y="784" font-size="16" fill="#334155" text-anchor="middle" font-weight="normal">Status simulator,</text>
-<text x="1355.0" y="809" font-size="16" fill="#334155" text-anchor="middle" font-weight="normal">cancel, track</text>
-<line x1="245" y1="674" x2="245" y2="716" stroke="#475569" stroke-width="2.5" marker-end="url(#a)"/>
-<line x1="245" y1="874" x2="245" y2="946" stroke="#475569" stroke-width="2.5" marker-end="url(#a)" marker-start="url(#a)"/>
-<line x1="615" y1="674" x2="615" y2="716" stroke="#475569" stroke-width="2.5" marker-end="url(#a)"/>
-<line x1="615" y1="874" x2="615" y2="946" stroke="#475569" stroke-width="2.5" marker-end="url(#a)" marker-start="url(#a)"/>
-<line x1="985" y1="674" x2="985" y2="716" stroke="#475569" stroke-width="2.5" marker-end="url(#a)"/>
-<line x1="985" y1="874" x2="985" y2="946" stroke="#475569" stroke-width="2.5" marker-end="url(#a)" marker-start="url(#a)"/>
-<line x1="1355" y1="674" x2="1355" y2="716" stroke="#475569" stroke-width="2.5" marker-end="url(#a)"/>
-<line x1="1355" y1="874" x2="1355" y2="946" stroke="#475569" stroke-width="2.5" marker-end="url(#a)" marker-start="url(#a)"/>
-<rect x="380" y="950" width="840" height="90" rx="14" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
-<text x="800.0" y="984" font-size="21" fill="#0f172a" text-anchor="middle" font-weight="bold">SQLite</text>
-<text x="800.0" y="1014" font-size="16" fill="#334155" text-anchor="middle" font-weight="normal">Seeded with 120 restaurants and 3,000 dishes</text>
-<text x="800" y="1085" font-size="18" fill="#334155" text-anchor="middle" font-weight="bold">Order status: PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED</text>
-<path d="M245 950 H380 M1220 950 H1355" stroke="#475569" stroke-width="2.5" fill="none"/>
-<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYToyNGFjZmVkZi1jMjBjLTQ5YTYtYWM2Mi1jOWM5NjZkMzJjMjQAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaFHUOuQ4lWuvzMyLRvqFSSIAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDpmMGEwZjZhMy0yOWNjLTRmNGEtYWQ1Yi0xMjJlYThjMzE5YTFscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoYvfZPMM007Cdqn+IGEgkEwAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggjsm1PiMNXhs89wXaD5l+I706+cQoh6CNYvMqt75uQdOkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaNDCb3BhT3N8KqR7Fd5YnlAAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYID6ayIJuO0ytx+fSvfx93he+COriSOR2LPxyo6NoUhBcZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GSFRZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjI0YWNmZWRmLWMyMGMtNDlhNi1hYzYyLWM5Yzk2NmQzMmMyNC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjNiNGVlMmIzLWQ2ZmUtNDAzMy1hOGY4LTI0MmZjM2U1ZWIxYXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCCOybU+Iw1eGzz3BdoPmX4jvTr5xCiHoI1i8yq3vm5B06JjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggtl7BDW+WUtjqznEgvqkvloG+eod4GnbW2FTVbiggmGCiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggbI95YezdW63ejL8j722hYUnJQ2P/uDqsBet9yIaqVYJ0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQKZAoYlK5Sq1H6g2s1VTsyZdlPZVtbzxD0DkqUwfusagthkCUll574ZOhk42kG9tI913QUeWpJP+ilBXiUaTjig=</c2pa:manifest></metadata></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1120" viewBox="0 0 1600 1120" role="img" aria-labelledby="title desc">
+  <title id="title">Twiggy Genie architecture</title>
+  <desc id="desc">Vercel serverless Express app, shared domain guardrails, Turso hosted SQLite, and local SQLite fallback</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#475569"/>
+    </marker>
+  </defs>
+  <rect width="1600" height="1120" fill="#fff"/>
+  <text x="800" y="48" font-size="30" fill="#0f172a" text-anchor="middle" font-weight="700">Twiggy Genie: one domain layer, one set of guardrails</text>
+
+  <rect x="80" y="90" width="430" height="110" rx="14" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+  <text x="295" y="124" font-size="21" fill="#0f172a" text-anchor="middle" font-weight="700">Genie web app</text>
+  <text x="295" y="154" font-size="16" fill="#334155" text-anchor="middle">Streaming chat, tool trace,</text>
+  <text x="295" y="179" font-size="16" fill="#334155" text-anchor="middle">live cart and order tracking</text>
+
+  <rect x="585" y="90" width="430" height="110" rx="14" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+  <text x="800" y="124" font-size="21" fill="#0f172a" text-anchor="middle" font-weight="700">External MCP clients</text>
+  <text x="800" y="154" font-size="16" fill="#334155" text-anchor="middle">Claude Desktop, Cursor,</text>
+  <text x="800" y="179" font-size="16" fill="#334155" text-anchor="middle">MCP Inspector</text>
+
+  <rect x="1090" y="90" width="430" height="110" rx="14" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+  <text x="1305" y="124" font-size="21" fill="#0f172a" text-anchor="middle" font-weight="700">REST clients and tests</text>
+  <text x="1305" y="154" font-size="16" fill="#334155" text-anchor="middle">Profile, catalogue, cart,</text>
+  <text x="1305" y="179" font-size="16" fill="#334155" text-anchor="middle">orders and eval token</text>
+
+  <rect x="40" y="260" width="1520" height="650" rx="20" fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="8 6"/>
+  <text x="80" y="292" font-size="17" fill="#475569" font-weight="700">Vercel serverless function</text>
+
+  <rect x="80" y="320" width="430" height="140" rx="14" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="295" y="354" font-size="21" fill="#0f172a" text-anchor="middle" font-weight="700">SSE chat</text>
+  <text x="295" y="384" font-size="16" fill="#334155" text-anchor="middle">Deterministic planner or LLM agent</text>
+  <text x="295" y="409" font-size="16" fill="#334155" text-anchor="middle">Calls tools through a real</text>
+  <text x="295" y="434" font-size="16" fill="#334155" text-anchor="middle">MCP client with the user's token</text>
+
+  <rect x="585" y="320" width="430" height="140" rx="14" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="800" y="354" font-size="21" fill="#0f172a" text-anchor="middle" font-weight="700">MCP server /mcp</text>
+  <text x="800" y="384" font-size="16" fill="#334155" text-anchor="middle">Streamable HTTP</text>
+  <text x="800" y="409" font-size="16" fill="#334155" text-anchor="middle">Typed tools bound to one user</text>
+
+  <rect x="1090" y="320" width="430" height="140" rx="14" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="1305" y="354" font-size="21" fill="#0f172a" text-anchor="middle" font-weight="700">Commerce REST API</text>
+  <text x="1305" y="384" font-size="16" fill="#334155" text-anchor="middle">Bearer authentication</text>
+  <text x="1305" y="409" font-size="16" fill="#334155" text-anchor="middle">Queries scoped by user ID</text>
+
+  <line x1="295" y1="204" x2="295" y2="316" stroke="#475569" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <line x1="800" y1="204" x2="800" y2="316" stroke="#475569" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <line x1="1305" y1="204" x2="1305" y2="316" stroke="#475569" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <line x1="514" y1="390" x2="581" y2="390" stroke="#475569" stroke-width="2.5" marker-end="url(#arrow)"/>
+
+  <rect x="80" y="540" width="1440" height="130" rx="14" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+  <text x="800" y="574" font-size="21" fill="#0f172a" text-anchor="middle" font-weight="700">Guardrails (enforced in code)</text>
+  <text x="800" y="604" font-size="16" fill="#334155" text-anchor="middle">Diet and Jain checks • Allergen blocking • Closed restaurants • Single-restaurant cart</text>
+  <text x="800" y="629" font-size="16" fill="#334155" text-anchor="middle">Extra confirmation above ₹2,000 • Single-use expiring confirmation • Restaurant text sanitised</text>
+  <line x1="800" y1="464" x2="800" y2="536" stroke="#475569" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <line x1="1305" y1="464" x2="1305" y2="536" stroke="#475569" stroke-width="2.5" marker-end="url(#arrow)"/>
+
+  <rect x="80" y="720" width="330" height="150" rx="14" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+  <text x="245" y="754" font-size="21" fill="#0f172a" text-anchor="middle" font-weight="700">Auth</text>
+  <text x="245" y="784" font-size="16" fill="#334155" text-anchor="middle">Users, tokens,</text>
+  <text x="245" y="809" font-size="16" fill="#334155" text-anchor="middle">profiles</text>
+
+  <rect x="450" y="720" width="330" height="150" rx="14" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+  <text x="615" y="754" font-size="21" fill="#0f172a" text-anchor="middle" font-weight="700">Catalogue</text>
+  <text x="615" y="784" font-size="16" fill="#334155" text-anchor="middle">Search, menus,</text>
+  <text x="615" y="809" font-size="16" fill="#334155" text-anchor="middle">delivery ETA</text>
+
+  <rect x="820" y="720" width="330" height="150" rx="14" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+  <text x="985" y="754" font-size="21" fill="#0f172a" text-anchor="middle" font-weight="700">Cart and confirm</text>
+  <text x="985" y="784" font-size="16" fill="#334155" text-anchor="middle">Cart fingerprint,</text>
+  <text x="985" y="809" font-size="16" fill="#334155" text-anchor="middle">preview and place</text>
+
+  <rect x="1190" y="720" width="330" height="150" rx="14" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+  <text x="1355" y="754" font-size="21" fill="#0f172a" text-anchor="middle" font-weight="700">Order lifecycle</text>
+  <text x="1355" y="784" font-size="16" fill="#334155" text-anchor="middle">Status simulator,</text>
+  <text x="1355" y="809" font-size="16" fill="#334155" text-anchor="middle">cancel and track</text>
+
+  <line x1="245" y1="674" x2="245" y2="716" stroke="#475569" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <line x1="615" y1="674" x2="615" y2="716" stroke="#475569" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <line x1="985" y1="674" x2="985" y2="716" stroke="#475569" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <line x1="1355" y1="674" x2="1355" y2="716" stroke="#475569" stroke-width="2.5" marker-end="url(#arrow)"/>
+
+  <rect x="390" y="950" width="820" height="90" rx="14" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
+  <text x="800" y="984" font-size="21" fill="#0f172a" text-anchor="middle" font-weight="700">Turso hosted SQLite</text>
+  <text x="800" y="1014" font-size="16" fill="#334155" text-anchor="middle">Persistent users, tokens, carts, confirmations, orders and chat sessions</text>
+  <text x="800" y="1085" font-size="18" fill="#334155" text-anchor="middle" font-weight="700">Local fallback: SQLite file configured by DB_FILE</text>
+
+  <line x1="245" y1="874" x2="390" y2="995" stroke="#475569" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <line x1="615" y1="874" x2="390" y2="995" stroke="#475569" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <line x1="985" y1="874" x2="1210" y2="995" stroke="#475569" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <line x1="1355" y1="874" x2="1210" y2="995" stroke="#475569" stroke-width="2.5" marker-end="url(#arrow)"/>
+</svg>

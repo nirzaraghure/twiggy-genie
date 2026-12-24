@@ -5,10 +5,11 @@
 ```text
 Browser / MCP client
         |
-        | HTTP + bearer token
+        | HTTPS + bearer token
         v
-Express server
-  |- REST API
+Vercel serverless function
+  |- api/index.ts adapter
+  |- Express REST API
   |- SSE chat
   |- Streamable HTTP MCP
         |
@@ -21,7 +22,9 @@ Server-side domain layer
   |- guardrails
         |
         v
-SQLite
+Turso hosted SQLite
+
+Local development uses the same Express app and domain layer, but connects to a local SQLite file.
 ```
 
 The web app and external MCP clients use the same domain functions. This prevents a caller from bypassing guardrails by using a different interface.
@@ -30,7 +33,7 @@ The web app and external MCP clients use the same domain functions. This prevent
 
 ### Commerce REST
 
-`src/server.ts` mounts the REST routers. Authentication is bearer-token based. Every cart and order is queried by the authenticated user ID.
+`src/server.ts` creates the Express app and mounts the REST routers. `api/index.ts` is the Vercel serverless entry point and imports that same app. Authentication is bearer-token based. Every cart and order is queried by the authenticated user ID.
 
 ### MCP
 
@@ -89,6 +92,11 @@ The simulator advances order stages. Cancellation is allowed only before `OUT_FO
 
 ## Data and deployment
 
-SQLite is the default persistence layer. The dataset is seeded on first database open. For hosted deployment, use a persistent disk for `data/twiggy.db`.
+The database adapter selects persistence from environment variables:
 
-The application is intentionally a single Node process. It is suitable for a demonstration or small deployment. A larger production system would split the database, API and MCP transport, and use a managed database and queue for order simulation.
+- If `TURSO_DATABASE_URL` is set, `src/db/index.ts` connects to the hosted Turso database through its serverless TypeScript client.
+- Otherwise, it opens the local SQLite file configured by `DB_FILE`.
+
+The schema and catalogue dataset are seeded automatically on first open. Hosted Turso persistence keeps users, bearer-token hashes, carts, confirmations, orders, and chat sessions across Vercel serverless instances.
+
+The Vercel deployment is serverless and uses the same application logic as local development. A larger production system could move order simulation to a scheduled worker or queue.
