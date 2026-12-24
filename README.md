@@ -1,4 +1,4 @@
-# 🍽️ Twiggy Genie
+# 🍽️🥗Twiggy Genie
 
 **AI-powered conversational food ordering with dietary and allergen safety enforced at the backend.**
 
