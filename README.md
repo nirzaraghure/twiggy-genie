@@ -1,43 +1,157 @@
 # 🍽️ Twiggy Genie
 
-**Order food in plain language, from Genie or any MCP-capable assistant, with safety rules enforced in code.**
+**AI-powered conversational food ordering with dietary and allergen safety enforced at the backend.**
+
+Order food using natural language through the Genie web application or any MCP-compatible AI assistant.
 
 > "Order something spicy under ₹300 that arrives in 30 minutes, no peanuts, I'm vegetarian."
 
-🔗 **Live demo:** [twiggy-genie-seven-fawn.vercel.app](https://twiggy-genie-seven-fawn.vercel.app/) · 🎥 **Video:** _add link_ · 📐 [Architecture](ARCHITECTURE.md)
+🔗 **Live Demo:** [Twiggy Genie](https://twiggy-genie-seven-fawn.vercel.app/)  
+💻 **Repository:** [GitHub](https://github.com/nirzaraghure/twiggy-genie)  
+📐 **Architecture:** [ARCHITECTURE.md](ARCHITECTURE.md)  
 
-![Twiggy Genie architecture](docs/architecture.svg)
+![Twiggy Genie Architecture](docs/architecture.svg)
+
+---
 
 ## ✨ Highlights
 
-- **One domain layer** behind REST, MCP and Genie, so no interface can skip a guardrail.
-- **Genie uses the real MCP client**, the same tool path as external assistants.
-- **Ordering needs a server-issued confirmation ID** that is user-bound, cart-bound, expiring and single-use.
-- **Deterministic fallback agent**, so the app runs without an LLM key.
-- **Visible agent behaviour:** streaming replies, tool-call trace, live cart and order tracking.
+- **Natural-language food ordering:** Describe what you want instead of navigating complicated forms.
+- **One shared domain layer:** REST APIs, MCP tools, and Genie use the same business logic and safety rules.
+- **Real MCP integration:** Genie uses an actual MCP client, following the same tool path as external AI assistants.
+- **Dietary personalization:** Supports vegetarian, Jain, eggetarian, and non-vegetarian preferences.
+- **Allergen-aware ordering:** Enforces restrictions such as peanuts, eggs, and shellfish.
+- **Secure order confirmation:** Orders require a server-issued confirmation ID bound to the user and cart.
+- **Deterministic fallback agent:** The application can operate without an LLM API key.
+- **Transparent agent behavior:** Streaming responses, tool-call traces, live cart updates, and order tracking.
+- **Multi-turn conversations:** Users can modify quantities, preferences, and orders through follow-up messages.
+- **Persistent production storage:** Turso provides hosted database storage for the Vercel deployment.
 
-## ⚡ Quick start
+---
 
-Requires **Node.js 22.5+** and npm.
+## 🚀 Live Demo
+
+Try the application:
+
+**https://twiggy-genie-seven-fawn.vercel.app/**
+
+Example prompts:
+
+- `Find something spicy under ₹300.`
+- `Show me vegetarian restaurants nearby.`
+- `Add two portions of Dabeli to my cart.`
+- `Make it less spicy.`
+- `Show my latest order status.`
+
+Create an account or log in to explore the ordering experience.
+
+---
+
+## 🏗️ Architecture
+
+Twiggy Genie consists of three main components:
+
+1. **Genie Web Agent:** Understands natural-language requests, manages conversations, and coordinates tool calls.
+2. **Commerce API:** Handles authentication, restaurant discovery, menus, carts, order previews, and order management.
+3. **MCP Server:** Exposes commerce functionality through the Model Context Protocol using Streamable HTTP.
+
+All interfaces share the same domain layer, ensuring that business rules and safety checks are consistently enforced.
+
+### Order lifecycle
+
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant A as Genie Agent
+    participant S as Twiggy Server
+
+    U->>A: Natural-language order request
+    A->>S: search_restaurants
+    A->>S: get_menu
+    A->>S: add_to_cart
+    Note over S: Server-side guardrails execute
+    A->>S: preview_order
+    S-->>A: Cart preview and confirmation ID
+    A-->>U: Ask for confirmation
+    U->>A: Yes, place it
+    A->>S: place_order with confirmation ID
+    S-->>A: Order placed
+    A-->>U: Order confirmation
+```
+
+---
+
+## ⚡ Quick Start
+
+### Prerequisites
+
+- Node.js 22.5 or later
+- npm
+- Git
+
+### 1. Clone the repository
 
 ```bash
-git clone <your-repo-url>
-cd <repo-folder>
+git clone https://github.com/nirzaraghure/twiggy-genie.git
+cd twiggy-genie
+```
+
+### 2. Install dependencies
+
+```bash
 npm install
+```
+
+### 3. Configure environment variables
+
+Create a local `.env` file.
+
+**Windows PowerShell:**
+
+```powershell
+Copy-Item .env.example .env
+```
+
+**macOS / Linux:**
+
+```bash
+cp .env.example .env
+```
+
+Configure the required environment variables in `.env`.
+
+### 4. Start the development server
+
+```bash
 npm run dev
 ```
 
-| What | URL |
+Open:
+
+http://localhost:3000
+
+### Local endpoints
+
+| Service | URL |
 |---|---|
-| Web app | http://localhost:3000 |
-| Health check | http://localhost:3000/api/health |
-| MCP endpoint | http://localhost:3000/mcp |
+| Web application | `http://localhost:3000` |
+| Health check | `http://localhost:3000/api/health` |
+| MCP endpoint | `http://localhost:3000/mcp` |
 
-Production-style run: `npm run build && npm start`
+For a production-style local build:
 
-## 🔑 Get a test token
+```bash
+npm run build
+npm start
+```
 
-Each request creates a fresh user with the given profile.
+---
+
+## 🔑 Generate a Test Access Token
+
+The evaluation token endpoint creates a fresh test user with the supplied profile.
+
+### cURL
 
 ```bash
 curl -X POST http://localhost:3000/api/eval/token \
@@ -45,156 +159,327 @@ curl -X POST http://localhost:3000/api/eval/token \
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 ```
 
-PowerShell:
+### Windows PowerShell
 
 ```powershell
-$body = @{ diet="veg"; allergens=@("peanut"); city="Bengaluru"; budget=500 } | ConvertTo-Json
-Invoke-RestMethod -Method Post -Uri "http://localhost:3000/api/eval/token" -ContentType "application/json" -Body $body
+$body = @{
+    diet = "veg"
+    allergens = @("peanut")
+    city = "Bengaluru"
+    budget = 500
+} | ConvertTo-Json
+
+Invoke-RestMethod `
+    -Method Post `
+    -Uri "http://localhost:3000/api/eval/token" `
+    -ContentType "application/json" `
+    -Body $body
 ```
 
-`diet` accepts `veg`, `jain`, `eggetarian` or `nonveg`. The response is `{"token": "..."}`. Send it as `Authorization: Bearer <token>` to REST, chat and MCP.
+Supported diet values:
 
-## 🔌 Connect an MCP client
+- `veg`
+- `jain`
+- `eggetarian`
+- `nonveg`
 
-**Cursor** (`mcp.json`):
+The response contains a token:
+
+```json
+{
+  "token": "YOUR_ACCESS_TOKEN"
+}
+```
+
+Use it in authenticated REST, chat, and MCP requests:
+
+```text
+Authorization: Bearer <YOUR_ACCESS_TOKEN>
+```
+
+---
+
+## 🔌 Connect an MCP Client
+
+Twiggy Genie exposes a Streamable HTTP MCP endpoint.
+
+### Production endpoint
+
+```text
+https://twiggy-genie-seven-fawn.vercel.app/mcp
+```
+
+### Local endpoint
+
+```text
+http://localhost:3000/mcp
+```
+
+### Cursor configuration
+
+Add this to your Cursor `mcp.json`:
 
 ```json
 {
   "mcpServers": {
     "twiggy": {
       "url": "http://localhost:3000/mcp",
-      "headers": { "Authorization": "Bearer <token>" }
+      "headers": {
+        "Authorization": "Bearer <YOUR_TOKEN>"
+      }
     }
   }
 }
 ```
 
-**MCP Inspector**:
+Replace the token with one generated from the test token endpoint.
+
+To connect to production, replace the local URL with the production MCP endpoint.
+
+### MCP Inspector
+
+You can inspect the MCP server using the official MCP Inspector:
 
 ```bash
-npx --yes @modelcontextprotocol/inspector --cli --transport http \
+npx --yes @modelcontextprotocol/inspector --cli \
+  --transport http \
   --server-url "http://localhost:3000/mcp" \
-  --header "Authorization: Bearer <token>" --method tools/list
+  --header "Authorization: Bearer <YOUR_TOKEN>" \
+  --method tools/list
 ```
 
-## 🧰 MCP tools
+The local server must be running before executing this command.
+
+---
+
+## 🧰 MCP Tools
+
+Twiggy Genie exposes commerce functionality through MCP tools.
 
 | Tool | Purpose |
 |---|---|
-| `search_restaurants` | Find restaurants using filters |
-| `get_menu` | Read a restaurant's menu |
-| `add_to_cart` | Add a dish, subject to guardrails |
-| `view_cart` | Show the current cart |
-| `preview_order` | Price the cart and return a confirmation ID |
-| `place_order` | Place the order; requires that ID |
-| `track_order` | Get order status |
-| `cancel_order` | Cancel before `OUT_FOR_DELIVERY` |
+| `search_restaurants` | Discover restaurants using filters |
+| `get_menu` | Retrieve a restaurant's menu |
+| `add_to_cart` | Add dishes to the cart with safety checks |
+| `view_cart` | View the current cart |
+| `preview_order` | Calculate the order and generate a confirmation ID |
+| `place_order` | Place an order using a valid confirmation ID |
+| `track_order` | Retrieve order status |
+| `cancel_order` | Cancel an eligible order |
 
-The server also exposes cart-editing and past-order preference tools.
+Additional tools support cart modifications and past-order preferences.
 
-## 🛡️ Safety model
+---
 
-The prompt explains the workflow, but **server code has the final say**.
+## 🛡️ Safety Model
 
-| Risk | Server-side defence |
+**The AI suggests. The backend decides.**
+
+Safety rules are enforced in server-side business logic rather than relying only on prompts or model behavior.
+
+| Risk | Server-side protection |
 |---|---|
-| Allergen in a dish | Conflicting dish is rejected |
-| Diet violation | Veg, Jain and other diet compatibility checks |
-| Ordering without preview | `place_order` requires a valid confirmation ID |
-| Cart changed after preview | Confirmation ID is invalidated |
-| Replayed or old confirmation | Single-use and time-limited |
-| Large order (above ₹2,000) | Second explicit confirmation |
-| Closed restaurant | Order is rejected |
-| Instructions hidden in restaurant data | Restaurant-authored text is sanitised |
+| Allergen conflicts | Rejects dishes containing restricted allergens |
+| Dietary violations | Checks compatibility with user dietary preferences |
+| Ordering without preview | Requires a valid confirmation ID |
+| Cart modified after preview | Invalidates the previous confirmation |
+| Replayed confirmation | Confirmation IDs are single-use |
+| Expired confirmation | Confirmation IDs are time-limited |
+| High-value orders | Orders above ₹2,000 require a second confirmation |
+| Closed restaurants | Prevents orders from closed restaurants |
+| Malicious restaurant instructions | Sanitizes restaurant-authored content |
 
-```mermaid
-sequenceDiagram
-    actor U as User
-    participant A as Agent
-    participant S as Twiggy server
-    U->>A: Order request
-    A->>S: add_to_cart (guardrails run)
-    A->>S: preview_order
-    S-->>A: Cart preview + confirmation ID
-    A-->>U: Shall I place it?
-    U->>A: Yes
-    A->>S: place_order (confirmation ID)
-    S-->>A: Order PLACED
-```
+### Order confirmation security
 
-## 📊 Evaluation
+The order confirmation ID is:
 
-Latest LLM-backed run over the 40 sample intents:
+- Issued by the server.
+- Bound to the authenticated user.
+- Bound to the cart state.
+- Time-limited.
+- Single-use.
+
+This prevents an order from being placed using an expired, replayed, or outdated confirmation.
+
+---
+
+## 📊 Evaluation Results
+
+Latest recorded LLM-backed evaluation across 40 sample ordering intents:
 
 | Metric | Result |
-|---|---|
+|---|---:|
 | Task success | **30 / 40 (75%)** |
 | Constraint violations | **1** |
 | Average tool calls | 3.78 |
-| Average latency | 11.78 s |
-| Tokens | 924,961 |
-| Cost | Not measured (price settings not configured) |
+| Average latency | 11.78 seconds |
+| Tokens used | 924,961 |
+| Cost | Not measured |
 
-Reports are written to `eval-results/`. The deterministic mode is the reproducible baseline.
+Evaluation reports are generated in the `eval-results/` directory.
+
+The deterministic agent provides a reproducible baseline, while LLM-backed evaluation tests natural-language agent behavior.
+
+### Run evaluations and tests
 
 ```bash
-npm run eval                  # evaluation
-AGENT_MODE=llm npm run eval   # require the LLM
-npm test                      # tests
-npm run smoke:mcp             # real MCP SDK check (server must be running)
+npm test
+npm run eval
+npm run smoke:mcp
 ```
 
-PowerShell: `$env:AGENT_MODE="llm"; npm run eval`
+To require the LLM during evaluation:
+
+**macOS / Linux:**
+
+```bash
+AGENT_MODE=llm npm run eval
+```
+
+**Windows PowerShell:**
+
+```powershell
+$env:AGENT_MODE = "llm"
+npm run eval
+```
+
+The application must be running before executing the MCP smoke test.
+
+---
 
 ## ⚙️ Configuration
 
-Put these in `.env` (ignored by Git):
+Twiggy Genie uses environment variables for agent behavior, LLM providers, database connections, and deployment configuration.
+
+Create a `.env` file locally. On Vercel, configure production variables through Project Settings → Environment Variables.
+
+### Example configuration
 
 ```env
+# Agent configuration
 AGENT_MODE=auto
-LLM_BASE_URL=https://your-endpoint/openai/v1
-LLM_API_KEY=your-api-key
-LLM_MODEL=your-deployment-name
 
-# Optional for local SQLite; required for persistent Vercel deployments
+# LLM provider configuration
+GEMINI_API_KEY=your-gemini-api-key
+LLM_MODEL=your-supported-model-name
+
+# Optional custom OpenAI-compatible provider
+LLM_BASE_URL=https://your-endpoint/v1
+LLM_API_KEY=your-api-key
+
+# Hosted Turso database
 TURSO_DATABASE_URL=libsql://your-database.turso.io
 TURSO_AUTH_TOKEN=your-turso-auth-token
 ```
 
-| `AGENT_MODE` | Behaviour |
+Use the variables required by your selected provider. Do not commit actual secrets to Git.
+
+### Agent modes
+
+| Mode | Behavior |
 |---|---|
-| `auto` | LLM when configured, otherwise deterministic |
-| `llm` | Requires the configured LLM |
-| `deterministic` | Never calls an LLM |
+| `auto` | Uses an LLM when configured; otherwise falls back to deterministic mode |
+| `llm` | Requires a configured LLM |
+| `deterministic` | Uses the rule-based agent without calling an LLM |
 
-The LLM endpoint must support the OpenAI Responses API.
+`LLM_MODEL` overrides the provider's default model.
 
-## 🗂️ Project structure
+---
+
+## 🗄️ Database and Deployment
+
+### Local development
+
+The application uses a local SQLite database.
+
+The database file can be configured using `DB_FILE`.
+
+### Production deployment
+
+The Vercel deployment uses Turso for persistent database storage.
+
+Configure these environment variables in Vercel:
+
+- `TURSO_DATABASE_URL`
+- `TURSO_AUTH_TOKEN`
+- `GEMINI_API_KEY` (when using Gemini)
+- `LLM_MODEL`
+
+The Vercel serverless adapter is configured through `api/index.ts` and `vercel.json`.
+
+`PUBLIC_BASE_URL` and `MCP_SELF_URL` can be derived from `VERCEL_URL` by the Vercel entry point.
+
+### Render deployment
+
+The repository also includes `render.yaml` for deploying the application as a persistent Render service with a mounted disk.
+
+---
+
+## 🗂️ Project Structure
 
 ```text
-api/
-└── index.ts    Vercel serverless entry point
-src/
-├── server.ts   Express entry point
-├── api/        Auth, catalogue, cart, order and eval routes
-├── core/       Guardrails, domain logic, schemas
-├── mcp/        MCP HTTP server and tools
-├── agent/      Deterministic and LLM agents, streaming chat
-├── web/        Vanilla JS web UI
-└── eval/       Evaluator and MCP smoke test
-data/           Seeded dataset
-eval-results/   Generated reports
-vercel.json     Vercel routing and build configuration
+twiggy-genie/
+│
+├── api/
+│   └── index.ts          # Vercel serverless entry point
+│
+├── src/
+│   ├── server.ts         # Express application entry point
+│   ├── api/              # Authentication, catalogue, cart and order APIs
+│   ├── core/             # Domain logic, schemas and guardrails
+│   ├── db/               # Database access and persistence
+│   ├── mcp/              # MCP HTTP server and tools
+│   ├── agent/            # Deterministic and LLM agents
+│   ├── web/              # Web application interface
+│   └── eval/             # Evaluation and MCP smoke tests
+│
+├── data/                 # Seeded dataset
+├── docs/                 # Architecture assets and documentation
+├── eval-results/         # Generated evaluation reports
+│
+├── ARCHITECTURE.md       # Architecture documentation
+├── render.yaml           # Render deployment configuration
+├── vercel.json           # Vercel routing and build configuration
+├── package.json
+└── README.md
 ```
 
-## 🚀 Deployment
+---
 
-The repository includes a Vercel serverless adapter and `vercel.json`. For persistent state, create a free Turso database and set `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` in the Vercel project environment. When these variables are present, the app uses the hosted Turso database; local development still uses the SQLite file configured by `DB_FILE`.
+## 🔭 Limitations and Future Improvements
 
-Set `GEMINI_API_KEY` and `LLM_MODEL` (or your other LLM provider variables) in Vercel as production secrets. `PUBLIC_BASE_URL` and `MCP_SELF_URL` are derived from `VERCEL_URL` automatically.
+- Restaurant availability, delivery estimates, and order progression are simulated.
+- The order simulator advances due statuses when requests arrive or its local timer runs.
+- A scheduled worker or queue could provide more reliable background order updates at scale.
+- Evaluation currently covers a limited set of 40 sample intents.
+- Further improvements to evaluation accuracy and failure handling are planned.
 
-`render.yaml` remains available for a persistent Render service with a mounted disk.
+---
 
-## 🔭 Limitations and next steps
+## 🤖 AI-Assisted Development
 
-Local development uses a SQLite file. The Vercel deployment uses a hosted Turso database for persistent users, tokens, carts, orders and chat sessions. The order simulator advances due statuses when requests or its local timer run; a larger production deployment could move this to a scheduled worker or queue.
+AI tools were used as development assistants throughout the project.
+
+| Tool | Usage |
+|---|---|
+| OpenCode | Project implementation and development |
+| GitHub Copilot | Coding assistance |
+| Claude | Architecture planning, documentation, and design assistance |
+
+AI-generated suggestions were reviewed and tested as part of the development workflow.
+
+---
+
+## 👩‍💻 Author
+
+**Nirzara ghure**
+
+Twiggy Genie was built to explore conversational commerce, AI agents, Model Context Protocol integrations, and backend-enforced food safety.
+
+🔗 **GitHub:** [nirzaraghure](https://github.com/nirzaraghure)
+
+🌐 **Live Project:** [Twiggy Genie](https://twiggy-genie-seven-fawn.vercel.app/)
+
+---
+
+⭐ If you find Twiggy Genie interesting, consider giving the repository a star!
