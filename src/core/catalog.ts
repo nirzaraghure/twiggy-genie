@@ -112,10 +112,10 @@ function rowToDish(d: DishRow): CatalogDish {
   };
 }
 
-export function getCatalog(forceReload = false): Catalog {
+export async function loadCatalog(forceReload = false): Promise<Catalog> {
   if (catalog && !forceReload) return catalog;
-  const restaurants = dbAll<RestaurantRow>('SELECT * FROM restaurants ORDER BY id').map(rowToRestaurant);
-  const dishes = dbAll<DishRow>('SELECT * FROM dishes ORDER BY id').map(rowToDish);
+  const restaurants = (await dbAll<RestaurantRow>('SELECT * FROM restaurants ORDER BY id')).map(rowToRestaurant);
+  const dishes = (await dbAll<DishRow>('SELECT * FROM dishes ORDER BY id')).map(rowToDish);
   const restaurantById = new Map(restaurants.map((r) => [r.id, r]));
   const dishById = new Map(dishes.map((d) => [d.id, d]));
   const dishesByRestaurant = new Map<string, CatalogDish[]>();
@@ -125,6 +125,11 @@ export function getCatalog(forceReload = false): Catalog {
     else dishesByRestaurant.set(d.restaurant_id, [d]);
   }
   catalog = { restaurants, dishes, restaurantById, dishById, dishesByRestaurant };
+  return catalog;
+}
+
+export function getCatalog(): Catalog {
+  if (!catalog) throw new Error('Catalog not loaded. Call openDatabase() first.');
   return catalog;
 }
 

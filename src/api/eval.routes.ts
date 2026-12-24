@@ -14,7 +14,7 @@ import { normalizeDiet, normalizeAllergens } from '../core/guardrails.js';
 export function createEvalRouter(): Router {
   const router = Router();
 
-  router.post('/token', (req, res) => {
+  router.post('/token', async (req, res) => {
     const parsed = EvalTokenBodySchema.safeParse(req.body ?? {});
     if (!parsed.success) {
       res.status(400).json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'Invalid eval profile payload.', details: parsed.error.issues } });
@@ -31,7 +31,7 @@ export function createEvalRouter(): Router {
       diet = d;
     }
     const allergens = normalizeAllergens(body.allergens ?? []);
-    const user = createUser({
+    const user = await createUser({
       name: body.name?.trim() || 'Eval User',
       email: `eval+${crypto.randomUUID()}@twiggy.test`,
       city: body.city?.trim() || 'Bengaluru',
@@ -42,7 +42,7 @@ export function createEvalRouter(): Router {
       allergens,
       budget: body.budget,
     });
-    const token = issueToken(user.id, 'eval', config.evalTokenTtlDays);
+    const token = await issueToken(user.id, 'eval', config.evalTokenTtlDays);
     res.status(200).json({
       token,
       user_id: user.id,

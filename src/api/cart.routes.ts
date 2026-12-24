@@ -8,34 +8,34 @@ export function createCartRouter(): Router {
   const router = Router();
   router.use(requireAuth);
 
-  router.get('/', (_req, res) => {
-    sendResult(res, viewCart(currentUser(res)));
+  router.get('/', async (_req, res) => {
+    sendResult(res, await viewCart(currentUser(res)));
   });
 
-  router.post('/items', (req, res) => {
+  router.post('/items', async (req, res) => {
     const parsed = AddCartItemBodySchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'dish_id is required and quantity must be 1..50', details: parsed.error.issues } });
       return;
     }
-    sendResult(res, addToCart(currentUser(res), parsed.data));
+    sendResult(res, await addToCart(currentUser(res), parsed.data));
   });
 
-  router.patch('/items/:dishId', (req, res) => {
+  router.patch('/items/:dishId', async (req, res) => {
     const parsed = UpdateCartItemBodySchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ ok: false, error: { code: 'VALIDATION_ERROR', message: 'quantity must be 0..50 (0 removes the line)' } });
       return;
     }
-    sendResult(res, updateCartItem(currentUser(res), String(req.params.dishId), parsed.data.quantity));
+    sendResult(res, await updateCartItem(currentUser(res), String(req.params.dishId), parsed.data.quantity));
   });
 
-  router.delete('/items/:dishId', (req, res) => {
-    sendResult(res, updateCartItem(currentUser(res), String(req.params.dishId), 0));
+  router.delete('/items/:dishId', async (req, res) => {
+    sendResult(res, await updateCartItem(currentUser(res), String(req.params.dishId), 0));
   });
 
-  router.delete('/', (_req, res) => {
-    sendResult(res, clearCart(currentUser(res)));
+  router.delete('/', async (_req, res) => {
+    sendResult(res, await clearCart(currentUser(res)));
   });
 
   return router;

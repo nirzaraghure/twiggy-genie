@@ -73,11 +73,11 @@ export class UserError extends Error {
   }
 }
 
-export function createUser(input: CreateUserInput): User {
+export async function createUser(input: CreateUserInput): Promise<User> {
   const name = (input.name || 'Twiggy User').trim().slice(0, 80) || 'Twiggy User';
   const email = (input.email || '').trim().toLowerCase();
   if (!EMAIL_RE.test(email)) throw new UserError('INVALID_EMAIL', 'Please provide a valid email address.', 400);
-  const existing = dbGet<UserRow>('SELECT * FROM users WHERE email = ?', email);
+  const existing = await dbGet<UserRow>('SELECT * FROM users WHERE email = ?', email);
   if (existing) throw new UserError('EMAIL_TAKEN', 'An account with this email already exists. Try logging in.', 409);
 
   const city = normalizeCity(input.city || 'Bengaluru') || 'Bengaluru';
@@ -92,7 +92,7 @@ export function createUser(input: CreateUserInput): User {
   const id = newId('usr');
   const now = new Date().toISOString();
   const pw = input.password ? hashPassword(input.password) : null;
-  dbRun(
+  await dbRun(
     `INSERT INTO users (id, name, email, password_hash, password_salt, city, address, lat, lng, diet, allergens, budget, created_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     id,
@@ -109,26 +109,26 @@ export function createUser(input: CreateUserInput): User {
     budget,
     now,
   );
-  return getUserById(id)!;
+  return (await getUserById(id))!;
 }
 
-export function getUserById(id: string): User | null {
-  const row = dbGet<UserRow>('SELECT * FROM users WHERE id = ?', id);
+export async function getUserById(id: string): Promise<User | null> {
+  const row = await dbGet<UserRow>('SELECT * FROM users WHERE id = ?', id);
   return row ? rowToUser(row) : null;
 }
 
-export function getUserByEmail(email: string): User | null {
-  const row = dbGet<UserRow>('SELECT * FROM users WHERE lower(email) = lower(?)', email.trim());
+export async function getUserByEmail(email: string): Promise<User | null> {
+  const row = await dbGet<UserRow>('SELECT * FROM users WHERE lower(email) = lower(?)', email.trim());
   return row ? rowToUser(row) : null;
 }
 
 /** Create a bearer token (only its SHA-256 hash is stored). */
-export function issueToken(userId: string, kind: 'session' | 'eval', ttlDays: number | null): string {
+export async function issueToken(userId: string, kind: 'session' | 'eval', ttlDays: number | null): Promise<string> {
   const prefix = kind === 'eval' ? 'evt' : 'twg';
   const token = `${prefix}_${crypto.randomBytes(32).toString('base64url')}`;
   const now = Date.now();
   const expiresAt = ttlDays == null ? null : now + ttlDays * 24 * 60 * 60 * 1000;
-  dbRun(
+  await dbRun(
     'INSERT INTO tokens (token_hash, user_id, kind, created_at, expires_at) VALUES (?, ?, ?, ?, ?)',
     hashToken(token),
     userId,
@@ -139,11 +139,11 @@ export function issueToken(userId: string, kind: 'session' | 'eval', ttlDays: nu
   return token;
 }
 
-export function getUserByToken(token: string | undefined | null): User | null {
+export async function getUserByToken(token: string | undefined | null): Promise<User | null> {
   if (!token) return null;
   const raw = token.trim();
   if (!raw) return null;
-  const row = dbGet<UserRow & { token_kind: string }>(
+  const row = await dbGet<UserRow & { token_kind: string }>(
     `SELECT u.*, t.kind AS token_kind FROM tokens t JOIN users u ON u.id = t.user_id
      WHERE t.token_hash = ? AND (t.expires_at IS NULL OR t.expires_at > ?)`,
     hashToken(raw),
@@ -152,20 +152,20 @@ export function getUserByToken(token: string | undefined | null): User | null {
   return row ? rowToUser(row) : null;
 }
 
-export function revokeToken(token: string): void {
-  dbRun('DELETE FROM tokens WHERE token_hash = ?', hashToken(token));
+export async function revokeToken(token: string): Promise<void> {
+  await dbRun('DELETE FROM tokens WHERE token_hash = ?', hashToken(token));
 }
 
-export function authenticate(email: string, password: string): User | null {
-  const row = dbGet<UserRow>('SELECT * FROM users WHERE lower(email) = lower(?)', email.trim());
+export async function authenticate(email: string, password: string): Promise<User | null> {
+  const row = await dbGet<UserRow>('SELECT * FROM users WHERE lower(email) = lower(?)', email.trim());
   if (!row || !row.password_hash || !row.password_salt) return null;
   if (!verifyPassword(password, row.password_salt, row.password_hash)) return null;
   return rowToUser(row);
 }
 
-export function changePassword(userId: string, newPassword: string): void {
+export async function changePassword(userId: string, newPassword: string): Promise<void> {
   const pw = hashPassword(newPassword);
-  dbRun('UPDATE users SET password_hash = ?, password_salt = ? WHERE id = ?', pw.hash, pw.salt, userId);
+  await dbRun('UPDATE users SET password_hash = ?, password_salt = ? WHERE id = ?', pw.hash, pw.salt, userId);
 }
 
 export interface ProfilePatch {
@@ -183,7 +183,7 @@ export interface ProfilePatch {
  * Update a profile. When diet or allergens change, any cart line that now violates the
  * guardrails is removed immediately (the returned `removed` list explains what happened).
  */
-export function updateProfile(user: User, patch: ProfilePatch): { user: User; removed: Array<{ dish_id: string; name: string; reasons: string[] }> } {
+export async function updateProfile(user: User, patch: ProfilePatch): Promise<{ user: User; removed: Array<{ dish_id: string; name: string; reasons: string[] }> }> {
   const next = { ...user };
   if (patch.name !== undefined) next.name = patch.name.trim().slice(0, 80) || user.name;
   if (patch.city !== undefined) {
@@ -212,8 +212,8 @@ export function updateProfile(user: User, patch: ProfilePatch): { user: User; re
   if (patch.lng !== undefined) next.lng = patch.lng;
 
   const removed: Array<{ dish_id: string; name: string; reasons: string[] }> = [];
-  dbTransaction(() => {
-    dbRun(
+  await dbTransaction(async () => {
+    await dbRun(
       `UPDATE users SET name = ?, city = ?, address = ?, lat = ?, lng = ?, diet = ?, allergens = ?, budget = ? WHERE id = ?`,
       next.name,
       next.city,
@@ -226,7 +226,7 @@ export function updateProfile(user: User, patch: ProfilePatch): { user: User; re
       user.id,
     );
     // Re-validate the cart against the (possibly changed) diet and allergens.
-    const rows = dbAll<DishRow & { quantity: number; description_raw: string }>(
+    const rows = await dbAll<DishRow & { quantity: number; description_raw: string }>(
       `SELECT d.*, c.quantity, r.description_raw FROM cart_items c JOIN dishes d ON d.id = c.dish_id JOIN restaurants r ON r.id = d.restaurant_id WHERE c.user_id = ?`,
       user.id,
     );
@@ -246,14 +246,14 @@ export function updateProfile(user: User, patch: ProfilePatch): { user: User; re
         description: row.description_raw,
       });
       if (!check.allowed) {
-        dbRun('DELETE FROM cart_items WHERE user_id = ? AND dish_id = ?', user.id, row.id);
+        await dbRun('DELETE FROM cart_items WHERE user_id = ? AND dish_id = ?', user.id, row.id);
         removed.push({ dish_id: row.id, name: row.name, reasons: check.reasons });
       }
     }
   });
-  return { user: getUserById(user.id)!, removed };
+  return { user: (await getUserById(user.id))!, removed };
 }
 
-export function userCount(): number {
-  return dbGet<{ n: number }>('SELECT COUNT(*) AS n FROM users')?.n ?? 0;
+export async function userCount(): Promise<number> {
+  return (await dbGet<{ n: number }>('SELECT COUNT(*) AS n FROM users'))?.n ?? 0;
 }

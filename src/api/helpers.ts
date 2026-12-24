@@ -13,9 +13,9 @@ export function extractBearer(req: Request): string | null {
 }
 
 /** Express middleware: resolves the bearer token to a user and stores it in res.locals. */
-export function requireAuth(req: Request, res: Response, next: NextFunction): void {
+export async function requireAuth(req: Request, res: Response, next: NextFunction): Promise<void> {
   const token = extractBearer(req);
-  const user = getUserByToken(token);
+  const user = await getUserByToken(token);
   if (!user) {
     res.status(401).json({
       ok: false,

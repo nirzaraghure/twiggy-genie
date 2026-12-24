@@ -155,6 +155,10 @@ AGENT_MODE=auto
 LLM_BASE_URL=https://your-endpoint/openai/v1
 LLM_API_KEY=your-api-key
 LLM_MODEL=your-deployment-name
+
+# Optional for local SQLite; required for persistent Vercel deployments
+TURSO_DATABASE_URL=libsql://your-database.turso.io
+TURSO_AUTH_TOKEN=your-turso-auth-token
 ```
 
 | `AGENT_MODE` | Behaviour |
@@ -182,7 +186,11 @@ eval-results/   Generated reports
 
 ## 🚀 Deployment
 
-`render.yaml` defines a Render service (`npm install && npm run build`, then `npm start`) with a persistent disk for SQLite. Set `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` as secrets, and `PUBLIC_BASE_URL` to the public URL.
+The repository includes a Vercel serverless adapter and `vercel.json`. For persistent state, create a free Turso database and set `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` in the Vercel project environment. The app automatically uses the free Turso database on Vercel; local development still uses the SQLite file configured by `DB_FILE`.
+
+Set `GEMINI_API_KEY` and `LLM_MODEL` (or your other LLM provider variables) in Vercel as production secrets. `PUBLIC_BASE_URL` and `MCP_SELF_URL` are derived from `VERCEL_URL` automatically.
+
+`render.yaml` remains available for a persistent Render service with a mounted disk.
 
 ## 🔭 Limitations and next steps
 

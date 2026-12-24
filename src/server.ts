@@ -23,8 +23,8 @@ import { createChatRouter } from './agent/chat.js';
 import { createMcpRouter } from './mcp/http.js';
 import { startSimulator, stopSimulator } from './core/orders.js';
 
-export function createApp(): express.Express {
-  openDatabase();
+export async function createApp(): Promise<express.Express> {
+  await openDatabase();
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
@@ -124,7 +124,7 @@ export interface RunningServer {
 }
 
 export async function startServer(opts: { port?: number; host?: string; simulator?: boolean } = {}): Promise<RunningServer> {
-  const app = createApp();
+  const app = await createApp();
   const useSimulator = opts.simulator ?? config.simulatorEnabled;
   if (useSimulator) startSimulator(1000);
   const port = opts.port ?? config.port;

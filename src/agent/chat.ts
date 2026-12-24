@@ -160,8 +160,8 @@ function titleFromMessage(message: string): string {
   return t.length > 48 ? `${t.slice(0, 46).trimEnd()}…` : t;
 }
 
-export function listSessions(userId: string): ChatSessionView[] {
-  const rows = dbAll<ChatSessionRow & { message_count: number }>(
+export async function listSessions(userId: string): Promise<ChatSessionView[]> {
+  const rows = await dbAll<ChatSessionRow & { message_count: number }>(
     `SELECT s.*, (SELECT COUNT(*) FROM chat_messages m WHERE m.session_id = s.id) AS message_count
        FROM chat_sessions s WHERE s.user_id = ? ORDER BY s.updated_at DESC, s.rowid DESC`,
     userId,
@@ -169,44 +169,44 @@ export function listSessions(userId: string): ChatSessionView[] {
   return rows.map((r) => toSessionView(r, Number(r.message_count ?? 0)));
 }
 
-export function getSessionRow(userId: string, sessionId: string): ChatSessionRow | undefined {
+export async function getSessionRow(userId: string, sessionId: string): Promise<ChatSessionRow | undefined> {
   return dbGet<ChatSessionRow>('SELECT * FROM chat_sessions WHERE id = ? AND user_id = ?', sessionId, userId);
 }
 
-export function createSession(userId: string, title?: string): ChatSessionView {
+export async function createSession(userId: string, title?: string): Promise<ChatSessionView> {
   const id = genId('chat');
   const now = new Date().toISOString();
   const t = (title ?? '').trim().slice(0, 80) || 'New chat';
-  dbRun('INSERT INTO chat_sessions (id, user_id, title, state, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)', id, userId, t, '{}', now, now);
+  await dbRun('INSERT INTO chat_sessions (id, user_id, title, state, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)', id, userId, t, '{}', now, now);
   return { id, title: t, created_at: now, updated_at: now, message_count: 0 };
 }
 
-export function renameSession(userId: string, sessionId: string, title: string): ChatSessionView | null {
-  const existing = getSessionRow(userId, sessionId);
+export async function renameSession(userId: string, sessionId: string, title: string): Promise<ChatSessionView | null> {
+  const existing = await getSessionRow(userId, sessionId);
   if (!existing) return null;
   const t = title.trim().slice(0, 80) || existing.title;
   const now = new Date().toISOString();
-  dbRun('UPDATE chat_sessions SET title = ?, updated_at = ? WHERE id = ? AND user_id = ?', t, now, sessionId, userId);
+  await dbRun('UPDATE chat_sessions SET title = ?, updated_at = ? WHERE id = ? AND user_id = ?', t, now, sessionId, userId);
   return toSessionView({ ...existing, title: t, updated_at: now });
 }
 
-export function deleteSession(userId: string, sessionId: string): boolean {
-  const existing = getSessionRow(userId, sessionId);
+export async function deleteSession(userId: string, sessionId: string): Promise<boolean> {
+  const existing = await getSessionRow(userId, sessionId);
   if (!existing) return false;
-  dbRun('DELETE FROM chat_messages WHERE session_id = ?', sessionId);
-  dbRun('DELETE FROM chat_sessions WHERE id = ? AND user_id = ?', sessionId, userId);
+  await dbRun('DELETE FROM chat_messages WHERE session_id = ?', sessionId);
+  await dbRun('DELETE FROM chat_sessions WHERE id = ? AND user_id = ?', sessionId, userId);
   return true;
 }
 
-export function getMessages(sessionId: string): ChatMessageView[] {
-  const rows = dbAll<ChatMessageRow>('SELECT * FROM chat_messages WHERE session_id = ? ORDER BY created_at ASC, rowid ASC', sessionId);
+export async function getMessages(sessionId: string): Promise<ChatMessageView[]> {
+  const rows = await dbAll<ChatMessageRow>('SELECT * FROM chat_messages WHERE session_id = ? ORDER BY created_at ASC, rowid ASC', sessionId);
   return rows.map(toMessageView);
 }
 
-export function getSessionWithMessages(userId: string, sessionId: string): { session: ChatSessionView; messages: ChatMessageView[]; state: SessionState } | null {
-  const row = getSessionRow(userId, sessionId);
+export async function getSessionWithMessages(userId: string, sessionId: string): Promise<{ session: ChatSessionView; messages: ChatMessageView[]; state: SessionState } | null> {
+  const row = await getSessionRow(userId, sessionId);
   if (!row) return null;
-  const messages = getMessages(sessionId);
+  const messages = await getMessages(sessionId);
   return {
     session: toSessionView(row, messages.length),
     messages,
@@ -214,11 +214,11 @@ export function getSessionWithMessages(userId: string, sessionId: string): { ses
   };
 }
 
-function getLatestOrderForUser(userId: string): Order | null {
-  const row = dbGet<{ id: string }>('SELECT id FROM orders WHERE user_id = ? ORDER BY placed_at DESC, rowid DESC LIMIT 1', userId);
+async function getLatestOrderForUser(userId: string): Promise<Order | null> {
+  const row = await dbGet<{ id: string }>('SELECT id FROM orders WHERE user_id = ? ORDER BY placed_at DESC, rowid DESC LIMIT 1', userId);
   if (!row) return null;
   try {
-    return getOrderForUser({ id: userId } as User, row.id);
+    return await getOrderForUser({ id: userId } as User, row.id);
   } catch {
     return null;
   }
@@ -235,18 +235,18 @@ export async function runChatTurn(opts: RunChatTurnOptions): Promise<TurnResult>
   // Resolve or create the session.
   let session: ChatSessionRow;
   if (opts.sessionId) {
-    const found = getSessionRow(user.id, opts.sessionId);
+    const found = await getSessionRow(user.id, opts.sessionId);
     if (!found) throw new ChatError('SESSION_NOT_FOUND', `Chat session "${opts.sessionId}" was not found.`);
     session = found;
   } else {
-    const created = createSession(user.id, titleFromMessage(message));
-    session = getSessionRow(user.id, created.id)!;
+    const created = await createSession(user.id, titleFromMessage(message));
+    session = (await getSessionRow(user.id, created.id))!;
   }
 
-  const priorRows = dbAll<ChatMessageRow>('SELECT * FROM chat_messages WHERE session_id = ? ORDER BY created_at ASC, rowid ASC', session.id);
+  const priorRows = await dbAll<ChatMessageRow>('SELECT * FROM chat_messages WHERE session_id = ? ORDER BY created_at ASC, rowid ASC', session.id);
   const now = new Date().toISOString();
   const userMessageId = genId('msg');
-  dbRun('INSERT INTO chat_messages (id, session_id, role, content, meta, created_at) VALUES (?, ?, ?, ?, ?, ?)', userMessageId, session.id, 'user', message, '{}', now);
+  await dbRun('INSERT INTO chat_messages (id, session_id, role, content, meta, created_at) VALUES (?, ?, ?, ?, ?, ?)', userMessageId, session.id, 'user', message, '{}', now);
   opts.onStart?.({ sessionId: session.id, userMessageId });
 
   // History for the agent always ends with the current user message.
@@ -309,7 +309,7 @@ export async function runChatTurn(opts: RunChatTurnOptions): Promise<TurnResult>
     latency_ms: latencyMs,
     ...(config.llm?.model && agent === 'llm' ? { model: config.llm.model } : {}),
   };
-  dbRun(
+  await dbRun(
     'INSERT INTO chat_messages (id, session_id, role, content, meta, created_at) VALUES (?, ?, ?, ?, ?, ?)',
     assistantId,
     session.id,
@@ -323,7 +323,7 @@ export async function runChatTurn(opts: RunChatTurnOptions): Promise<TurnResult>
     pending: result.pending ?? null,
     llmGate: useLlm ? (state.llmGate ?? null) : null,
   };
-  dbRun('UPDATE chat_sessions SET state = ?, updated_at = ? WHERE id = ?', JSON.stringify(newState), new Date().toISOString(), session.id);
+  await dbRun('UPDATE chat_sessions SET state = ?, updated_at = ? WHERE id = ?', JSON.stringify(newState), new Date().toISOString(), session.id);
 
   return {
     session_id: session.id,
@@ -377,21 +377,21 @@ export function createChatRouter(): Router {
     });
   });
 
-  router.get('/sessions', (_req, res) => {
+  router.get('/sessions', async (_req, res) => {
     const user = currentUser(res);
-    res.json({ ok: true, sessions: listSessions(user.id) });
+    res.json({ ok: true, sessions: await listSessions(user.id) });
   });
 
-  router.post('/sessions', (req, res) => {
+  router.post('/sessions', async (req, res) => {
     const user = currentUser(res);
     const title = typeof req.body?.title === 'string' ? req.body.title : undefined;
-    const session = createSession(user.id, title);
+    const session = await createSession(user.id, title);
     res.status(201).json({ ok: true, session });
   });
 
-  router.get('/sessions/:id', (req, res) => {
+  router.get('/sessions/:id', async (req, res) => {
     const user = currentUser(res);
-    const data = getSessionWithMessages(user.id, String(req.params.id));
+    const data = await getSessionWithMessages(user.id, String(req.params.id));
     if (!data) {
       res.status(404).json({ ok: false, error: { code: 'SESSION_NOT_FOUND', message: 'Chat session not found.' } });
       return;
@@ -399,21 +399,21 @@ export function createChatRouter(): Router {
     // Attach the latest order + a fresh cart snapshot when cheaply available, so the UI can restore the panels.
     let latestOrder: Order | null = null;
     try {
-      latestOrder = getLatestOrderForUser(user.id);
+      latestOrder = await getLatestOrderForUser(user.id);
     } catch {
       latestOrder = null;
     }
     res.json({ ok: true, ...data, latest_order: latestOrder });
   });
 
-  router.patch('/sessions/:id', (req, res) => {
+  router.patch('/sessions/:id', async (req, res) => {
     const user = currentUser(res);
     const title = typeof req.body?.title === 'string' ? req.body.title : '';
     if (!title.trim()) {
       res.status(400).json({ ok: false, error: { code: 'BAD_REQUEST', message: 'A non-empty "title" is required.' } });
       return;
     }
-    const session = renameSession(user.id, String(req.params.id), title);
+    const session = await renameSession(user.id, String(req.params.id), title);
     if (!session) {
       res.status(404).json({ ok: false, error: { code: 'SESSION_NOT_FOUND', message: 'Chat session not found.' } });
       return;
@@ -421,9 +421,9 @@ export function createChatRouter(): Router {
     res.json({ ok: true, session });
   });
 
-  router.delete('/sessions/:id', (req, res) => {
+  router.delete('/sessions/:id', async (req, res) => {
     const user = currentUser(res);
-    const ok = deleteSession(user.id, String(req.params.id));
+    const ok = await deleteSession(user.id, String(req.params.id));
     if (!ok) {
       res.status(404).json({ ok: false, error: { code: 'SESSION_NOT_FOUND', message: 'Chat session not found.' } });
       return;
@@ -445,7 +445,7 @@ export function createChatRouter(): Router {
     }
     const { message, session_id, stream } = parsed.data;
 
-    if (session_id && !getSessionRow(user.id, session_id)) {
+    if (session_id && !(await getSessionRow(user.id, session_id))) {
       res.status(404).json({ ok: false, error: { code: 'SESSION_NOT_FOUND', message: `Chat session "${session_id}" was not found.` } });
       return;
     }

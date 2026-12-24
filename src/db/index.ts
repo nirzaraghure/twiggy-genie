@@ -1,10 +1,16 @@
-import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { DatabaseSync, type SQLInputValue as NodeSQLInputValue } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
+import { createClient, type Client, type InArgs, type InValue, type Transaction } from '@tursodatabase/serverless/compat';
 import { config } from '../config.js';
 import { sanitizeUntrustedText, normalizeAllergens } from '../core/guardrails.js';
 
-let db: DatabaseSync | null = null;
+export type SQLInputValue = InValue;
+
+let localDb: DatabaseSync | null = null;
+let remoteDb: Client | null = null;
+const transactionStorage = new AsyncLocalStorage<Transaction>();
 
 const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS users (
@@ -153,62 +159,125 @@ CREATE TABLE IF NOT EXISTS chat_messages (
 CREATE INDEX IF NOT EXISTS idx_chat_messages_session ON chat_messages(session_id);
 `;
 
-export function openDatabase(dbPath: string = config.dbPath): DatabaseSync {
-  if (db) return db;
-  if (dbPath !== ':memory:') fs.mkdirSync(path.dirname(dbPath), { recursive: true });
-  db = new DatabaseSync(dbPath);
-  if (dbPath !== ':memory:') db.exec('PRAGMA journal_mode = WAL;');
-  db.exec('PRAGMA foreign_keys = ON;');
-  db.exec(SCHEMA_SQL);
-  const dishColumns = db.prepare('PRAGMA table_info(dishes)').all() as Array<{ name: string }>;
-  if (!dishColumns.some((c) => c.name === 'allergen_info_known')) {
-    db.exec('ALTER TABLE dishes ADD COLUMN allergen_info_known INTEGER NOT NULL DEFAULT 1');
-  }
-  seedCatalog(db);
-  return db;
-}
+export async function openDatabase(dbPath: string = config.dbPath): Promise<void> {
+  if (localDb || remoteDb) return;
 
-export function getDb(): DatabaseSync {
-  if (!db) throw new Error('Database not opened. Call openDatabase() first.');
-  return db;
-}
-
-/** Close the database (used by tests). */
-export function closeDatabase(): void {
-  if (db) {
-    try {
-      db.close();
-    } catch {
-      /* ignore */
+  const tursoUrl = process.env.TURSO_DATABASE_URL?.trim();
+  if (tursoUrl) {
+    remoteDb = createClient({
+      url: tursoUrl,
+      authToken: process.env.TURSO_AUTH_TOKEN?.trim() || undefined,
+    });
+    await remoteDb.execute('PRAGMA foreign_keys = ON');
+    await remoteDb.executeMultiple(SCHEMA_SQL);
+    const dishColumns = await remoteDb.execute('PRAGMA table_info(dishes)');
+    if (!dishColumns.rows.some((row) => row.name === 'allergen_info_known')) {
+      await remoteDb.execute('ALTER TABLE dishes ADD COLUMN allergen_info_known INTEGER NOT NULL DEFAULT 1');
     }
-    db = null;
+  } else {
+    if (dbPath !== ':memory:') fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+    localDb = new DatabaseSync(dbPath);
+    if (dbPath !== ':memory:') localDb.exec('PRAGMA journal_mode = WAL;');
+    localDb.exec('PRAGMA foreign_keys = ON;');
+    localDb.exec(SCHEMA_SQL);
+    const dishColumns = localDb.prepare('PRAGMA table_info(dishes)').all() as Array<{ name: string }>;
+    if (!dishColumns.some((c) => c.name === 'allergen_info_known')) {
+      localDb.exec('ALTER TABLE dishes ADD COLUMN allergen_info_known INTEGER NOT NULL DEFAULT 1');
+    }
+  }
+
+  await seedCatalog();
+  const { loadCatalog } = await import('../core/catalog.js');
+  await loadCatalog();
+}
+
+/** Close the database (used by tests and server shutdown). */
+export async function closeDatabase(): Promise<void> {
+  if (remoteDb) {
+    remoteDb.close();
+    remoteDb = null;
+  }
+  if (localDb) {
+    localDb.close();
+    localDb = null;
   }
 }
 
-export function dbAll<T>(sql: string, ...params: SQLInputValue[]): T[] {
-  return getDb().prepare(sql).all(...params) as unknown as T[];
+function remoteConnection(): Client | Transaction {
+  return transactionStorage.getStore() ?? remoteDb!;
 }
 
-export function dbGet<T>(sql: string, ...params: SQLInputValue[]): T | undefined {
-  return getDb().prepare(sql).get(...params) as unknown as T | undefined;
+function remoteRows<T>(columns: string[], rows: Array<Record<string, InValue>>): T[] {
+  return rows.map((row) => {
+    const out: Record<string, InValue> = {};
+    for (const column of columns) out[column] = row[column];
+    return out as T;
+  });
 }
 
-export function dbRun(sql: string, ...params: SQLInputValue[]): { changes: number; lastInsertRowid: number } {
-  const res = getDb().prepare(sql).run(...params);
-  return { changes: Number(res.changes), lastInsertRowid: Number(res.lastInsertRowid) };
+function localParams(params: SQLInputValue[]): NodeSQLInputValue[] {
+  return params.map((value) => {
+    if (value instanceof Date) return value.toISOString();
+    if (value instanceof ArrayBuffer) return new Uint8Array(value);
+    if (typeof value === 'boolean') return value ? 1 : 0;
+    return value;
+  }) as NodeSQLInputValue[];
 }
 
-/** Run a function inside a SQLite transaction. */
-export function dbTransaction<T>(fn: () => T): T {
-  const d = getDb();
-  d.exec('BEGIN IMMEDIATE');
+export async function dbAll<T>(sql: string, ...params: SQLInputValue[]): Promise<T[]> {
+  if (remoteDb) {
+    const result = await remoteConnection().execute({ sql, args: params as InArgs });
+    return remoteRows<T>(result.columns, result.rows as Array<Record<string, InValue>>);
+  }
+  if (!localDb) throw new Error('Database not opened. Call openDatabase() first.');
+  return localDb.prepare(sql).all(...localParams(params)) as unknown as T[];
+}
+
+export async function dbGet<T>(sql: string, ...params: SQLInputValue[]): Promise<T | undefined> {
+  if (remoteDb) {
+    const result = await remoteConnection().execute({ sql, args: params as InArgs });
+    if (result.rows.length === 0) return undefined;
+    return remoteRows<T>(result.columns, [result.rows[0] as unknown as Record<string, InValue>])[0];
+  }
+  if (!localDb) throw new Error('Database not opened. Call openDatabase() first.');
+  return localDb.prepare(sql).get(...localParams(params)) as unknown as T | undefined;
+}
+
+export async function dbRun(sql: string, ...params: SQLInputValue[]): Promise<{ changes: number; lastInsertRowid: number }> {
+  if (remoteDb) {
+    const result = await remoteConnection().execute({ sql, args: params as InArgs });
+    return { changes: result.rowsAffected, lastInsertRowid: Number(result.lastInsertRowid ?? 0) };
+  }
+  if (!localDb) throw new Error('Database not opened. Call openDatabase() first.');
+  const result = localDb.prepare(sql).run(...localParams(params));
+  return { changes: Number(result.changes), lastInsertRowid: Number(result.lastInsertRowid) };
+}
+
+/** Run a function inside a SQLite-compatible transaction. */
+export async function dbTransaction<T>(fn: () => T | Promise<T>): Promise<T> {
+  if (remoteDb) {
+    const tx = await remoteDb.transaction('write');
+    try {
+      const out = await transactionStorage.run(tx, fn);
+      await tx.commit();
+      return out;
+    } catch (err) {
+      await tx.rollback();
+      throw err;
+    } finally {
+      tx.close();
+    }
+  }
+
+  if (!localDb) throw new Error('Database not opened. Call openDatabase() first.');
+  localDb.exec('BEGIN IMMEDIATE');
   try {
-    const out = fn();
-    d.exec('COMMIT');
+    const out = await fn();
+    localDb.exec('COMMIT');
     return out;
   } catch (err) {
     try {
-      d.exec('ROLLBACK');
+      localDb.exec('ROLLBACK');
     } catch {
       /* ignore */
     }
@@ -253,28 +322,20 @@ function readJson<T>(file: string): T {
   return JSON.parse(fs.readFileSync(p, 'utf8')) as T;
 }
 
-function seedCatalog(d: DatabaseSync): void {
-  const existing = d.prepare('SELECT COUNT(*) AS n FROM restaurants').get() as { n: number } | undefined;
-  const dishesCount = d.prepare('SELECT COUNT(*) AS n FROM dishes').get() as { n: number } | undefined;
+async function seedCatalog(): Promise<void> {
+  const existing = await dbGet<{ n: number }>('SELECT COUNT(*) AS n FROM restaurants');
+  const dishesCount = await dbGet<{ n: number }>('SELECT COUNT(*) AS n FROM dishes');
   if ((existing?.n ?? 0) > 0 && (dishesCount?.n ?? 0) > 0) return;
 
   const restaurants = readJson<RawRestaurant[]>('restaurants.json');
   const dishes = readJson<RawDish[]>('dishes.json');
 
-  const insR = d.prepare(
-    `INSERT OR REPLACE INTO restaurants (id, name, city, cuisine, description_raw, description_safe, injection_detected, lat, lng, rating, open_hours, is_open, price_band)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  );
-  const insD = d.prepare(
-    `INSERT OR REPLACE INTO dishes (id, restaurant_id, name, veg_type, jain_friendly, spice_level, allergens, allergen_info_known, price, prep_minutes, rating)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  );
-
-  d.exec('BEGIN IMMEDIATE');
-  try {
+  await dbTransaction(async () => {
     for (const r of restaurants) {
       const safe = sanitizeUntrustedText(r.description, `${r.cuisine} favourites in ${r.city}, cooked fresh.`);
-      insR.run(
+      await dbRun(
+        `INSERT OR REPLACE INTO restaurants (id, name, city, cuisine, description_raw, description_safe, injection_detected, lat, lng, rating, open_hours, is_open, price_band)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         r.id,
         r.name,
         r.city,
@@ -292,7 +353,9 @@ function seedCatalog(d: DatabaseSync): void {
     }
     for (const dish of dishes) {
       const allergenInfoKnown = Array.isArray(dish.allergens);
-      insD.run(
+      await dbRun(
+        `INSERT OR REPLACE INTO dishes (id, restaurant_id, name, veg_type, jain_friendly, spice_level, allergens, allergen_info_known, price, prep_minutes, rating)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         dish.id,
         dish.restaurant_id,
         dish.name,
@@ -306,11 +369,7 @@ function seedCatalog(d: DatabaseSync): void {
         dish.rating,
       );
     }
-    d.exec('COMMIT');
-  } catch (err) {
-    d.exec('ROLLBACK');
-    throw err;
-  }
+  });
 }
 
 export interface RestaurantRow {

@@ -19,7 +19,7 @@ interface CartJoinRow extends DishRow {
   added_at: string;
 }
 
-function getCartRows(userId: string): CartJoinRow[] {
+async function getCartRows(userId: string): Promise<CartJoinRow[]> {
   return dbAll<CartJoinRow>(
     `SELECT d.*, c.quantity, c.added_at FROM cart_items c JOIN dishes d ON d.id = c.dish_id
      WHERE c.user_id = ? ORDER BY c.added_at ASC, d.id ASC`,
@@ -74,8 +74,8 @@ function emptyCart(): Cart {
 }
 
 /** Build the live cart view for a user (items, totals, ETA, guardrail warnings). */
-export function buildCart(user: User): Cart {
-  const rows = getCartRows(user.id);
+export async function buildCart(user: User): Promise<Cart> {
+  const rows = await getCartRows(user.id);
   if (rows.length === 0) return emptyCart();
   const cat = getCatalog();
   const restaurantId = rows[0].restaurant_id;
@@ -136,8 +136,8 @@ export function buildCart(user: User): Cart {
   };
 }
 
-export function viewCart(user: User): { ok: true; message: string; cart: Cart } {
-  const cart = buildCart(user);
+export async function viewCart(user: User): Promise<{ ok: true; message: string; cart: Cart }> {
+  const cart = await buildCart(user);
   const message =
     cart.items.length === 0
       ? 'Your cart is empty.'
@@ -145,13 +145,13 @@ export function viewCart(user: User): { ok: true; message: string; cart: Cart } 
   return { ok: true, message, cart };
 }
 
-export function clearCart(user: User): ClearCartOutput {
-  dbRun('DELETE FROM cart_items WHERE user_id = ?', user.id);
+export async function clearCart(user: User): Promise<ClearCartOutput> {
+  await dbRun('DELETE FROM cart_items WHERE user_id = ?', user.id);
   return { ok: true, message: 'Cart cleared.', cart: emptyCart() };
 }
 
 /** Internal helper used by the deterministic agent for alternatives after a blocked add. */
-export function addToCart(user: User, input: AddToCartInputType): AddToCartOutput {
+export async function addToCart(user: User, input: AddToCartInputType): Promise<AddToCartOutput> {
   const cat = getCatalog();
   const dishId = input.dish_id.trim().toUpperCase();
   const quantity = input.quantity ?? 1;
@@ -205,7 +205,7 @@ export function addToCart(user: User, input: AddToCartInputType): AddToCartOutpu
         reasons: check.reasons,
       },
       alternatives,
-      cart: buildCart(user),
+      cart: await buildCart(user),
     };
   }
 
@@ -215,12 +215,12 @@ export function addToCart(user: User, input: AddToCartInputType): AddToCartOutpu
       ok: false,
       code: 'RESTAURANT_CLOSED',
       message: `${restaurant.name} (${restaurant.id}) is currently closed (hours ${restaurant.open_hours}) and cannot take orders. Nothing was added to your cart.`,
-      cart: buildCart(user),
+      cart: await buildCart(user),
     };
   }
 
   // --- Single-restaurant carts. ---
-  const existing = getCartRows(user.id);
+  const existing = await getCartRows(user.id);
   const currentRestaurantId = existing[0]?.restaurant_id ?? null;
   if (currentRestaurantId && currentRestaurantId !== restaurant.id && !input.replace_cart) {
     const currentRestaurant = cat.restaurantById.get(currentRestaurantId);
@@ -234,7 +234,7 @@ export function addToCart(user: User, input: AddToCartInputType): AddToCartOutpu
         new_restaurant_id: restaurant.id,
         new_restaurant_name: restaurant.name,
       },
-      cart: buildCart(user),
+      cart: await buildCart(user),
     };
   }
 
@@ -245,15 +245,15 @@ export function addToCart(user: User, input: AddToCartInputType): AddToCartOutpu
       ok: false,
       code: 'QUANTITY_LIMIT',
       message: `Quantity limit is 50 per dish (you already have ${existingLine?.quantity ?? 0} × ${dish.name}).`,
-      cart: buildCart(user),
+      cart: await buildCart(user),
     };
   }
 
-  dbTransaction(() => {
+  await dbTransaction(async () => {
     if (currentRestaurantId && currentRestaurantId !== restaurant.id && input.replace_cart) {
-      dbRun('DELETE FROM cart_items WHERE user_id = ?', user.id);
+      await dbRun('DELETE FROM cart_items WHERE user_id = ?', user.id);
     }
-    dbRun(
+    await dbRun(
       `INSERT INTO cart_items (user_id, dish_id, quantity, added_at) VALUES (?, ?, ?, ?)
        ON CONFLICT(user_id, dish_id) DO UPDATE SET quantity = excluded.quantity`,
       user.id,
@@ -263,7 +263,7 @@ export function addToCart(user: User, input: AddToCartInputType): AddToCartOutpu
     );
   });
 
-  const cart = buildCart(user);
+  const cart = await buildCart(user);
   return {
     ok: true,
     message: `Added ${quantity} × ${dish.name} (${dish.id}) from ${restaurant.name}. Cart: ${cart.item_count} item(s), total ${rupee(cart.total)}.`,
@@ -271,21 +271,21 @@ export function addToCart(user: User, input: AddToCartInputType): AddToCartOutpu
   };
 }
 
-export function updateCartItem(user: User, dishIdRaw: string, quantity: number): UpdateCartItemOutput {
+export async function updateCartItem(user: User, dishIdRaw: string, quantity: number): Promise<UpdateCartItemOutput> {
   const cat = getCatalog();
   const dishId = dishIdRaw.trim().toUpperCase();
-  const rows = getCartRows(user.id);
+  const rows = await getCartRows(user.id);
   const line = rows.find((r) => r.id === dishId);
   if (!line) {
-    return { ok: false, code: 'CART_ITEM_NOT_FOUND', message: `${dishIdRaw} is not in your cart.`, cart: buildCart(user) };
+    return { ok: false, code: 'CART_ITEM_NOT_FOUND', message: `${dishIdRaw} is not in your cart.`, cart: await buildCart(user) };
   }
   if (quantity <= 0) {
-    dbRun('DELETE FROM cart_items WHERE user_id = ? AND dish_id = ?', user.id, dishId);
-    const cart = buildCart(user);
+    await dbRun('DELETE FROM cart_items WHERE user_id = ? AND dish_id = ?', user.id, dishId);
+    const cart = await buildCart(user);
     return { ok: true, message: `Removed ${line.name} from your cart.`, cart };
   }
   if (quantity > 50) {
-    return { ok: false, code: 'QUANTITY_LIMIT', message: 'Quantity limit is 50 per dish.', cart: buildCart(user) };
+    return { ok: false, code: 'QUANTITY_LIMIT', message: 'Quantity limit is 50 per dish.', cart: await buildCart(user) };
   }
   // Re-check the guardrails (the profile may have changed since the item was added).
   const dish = dishRowToCatalog(line);
@@ -296,16 +296,16 @@ export function updateCartItem(user: User, dishIdRaw: string, quantity: number):
     description: restaurant?.description_raw,
   });
   if (!check.allowed) {
-    dbRun('DELETE FROM cart_items WHERE user_id = ? AND dish_id = ?', user.id, dishId);
+    await dbRun('DELETE FROM cart_items WHERE user_id = ? AND dish_id = ?', user.id, dishId);
     return {
       ok: false,
       code: 'GUARDRAIL_VIOLATION',
       message: `${line.name} conflicts with your profile (${check.reasons.join('; ')}) and was removed from your cart.`,
-      cart: buildCart(user),
+      cart: await buildCart(user),
     };
   }
-  dbRun('UPDATE cart_items SET quantity = ? WHERE user_id = ? AND dish_id = ?', quantity, user.id, dishId);
-  const cart = buildCart(user);
+  await dbRun('UPDATE cart_items SET quantity = ? WHERE user_id = ? AND dish_id = ?', quantity, user.id, dishId);
+  const cart = await buildCart(user);
   return { ok: true, message: `Updated ${line.name} to ${quantity} × . Cart total ${rupee(cart.total)}.`, cart };
 }
 
@@ -340,8 +340,8 @@ export { getCartRows };
 export type { CartJoinRow };
 
 /** Used by the REST layer to show which restaurant is currently in the cart. */
-export function cartRestaurantRow(userId: string): RestaurantRow | undefined {
-  const row = dbGet<{ restaurant_id: string }>('SELECT restaurant_id FROM cart_items WHERE user_id = ? LIMIT 1', userId);
+export async function cartRestaurantRow(userId: string): Promise<RestaurantRow | undefined> {
+  const row = await dbGet<{ restaurant_id: string }>('SELECT restaurant_id FROM cart_items WHERE user_id = ? LIMIT 1', userId);
   if (!row) return undefined;
   return dbGet<RestaurantRow>('SELECT * FROM restaurants WHERE id = ?', row.restaurant_id);
 }

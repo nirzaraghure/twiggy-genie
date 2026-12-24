@@ -9,6 +9,7 @@ import { normalizeAllergens, rupee } from './guardrails.js';
 import type {
   CancelOrderInputType,
   CancelOrderOutput,
+  Cart,
   GetPastOrdersOutput,
   Order,
   OrderItem,
@@ -71,10 +72,10 @@ function statusMessage(status: OrderStatus, orderId: string, restaurantName: str
   }
 }
 
-export function orderRowToOrder(row: OrderRow): Order {
+export async function orderRowToOrder(row: OrderRow): Promise<Order> {
   const cat = getCatalog();
   const restaurant = cat.restaurantById.get(row.restaurant_id);
-  const itemRows = dbAll<OrderItemRow>('SELECT * FROM order_items WHERE order_id = ? ORDER BY id ASC', row.id);
+  const itemRows = await dbAll<OrderItemRow>('SELECT * FROM order_items WHERE order_id = ? ORDER BY id ASC', row.id);
   const items: OrderItem[] = itemRows.map((i) => {
     let allergens: string[] = [];
     try {
@@ -92,7 +93,7 @@ export function orderRowToOrder(row: OrderRow): Order {
       allergens,
     };
   });
-  const eventRows = dbAll<{ status: OrderStatus; at: string; note: string | null }>(
+  const eventRows = await dbAll<{ status: OrderStatus; at: string; note: string | null }>(
     'SELECT status, at, note FROM order_events WHERE order_id = ? ORDER BY id ASC',
     row.id,
   );
@@ -139,7 +140,7 @@ export function orderRowToOrder(row: OrderRow): Order {
   };
 }
 
-function getOrderRow(orderId: string): OrderRow | undefined {
+async function getOrderRow(orderId: string): Promise<OrderRow | undefined> {
   return dbGet<OrderRow>('SELECT * FROM orders WHERE id = ?', orderId.trim().toUpperCase());
 }
 
@@ -147,12 +148,12 @@ function getOrderRow(orderId: string): OrderRow | undefined {
 // preview_order
 // ---------------------------------------------------------------------------
 
-export function previewOrder(user: User): PreviewOrderOutput {
-  const rows = getCartRows(user.id);
+export async function previewOrder(user: User): Promise<PreviewOrderOutput> {
+  const rows = await getCartRows(user.id);
   if (rows.length === 0) {
     return { ok: false, code: 'CART_EMPTY', message: 'Your cart is empty. Add dishes with add_to_cart before calling preview_order.' };
   }
-  const cart = buildCart(user);
+  const cart = await buildCart(user);
   const restaurant = cart.restaurant!;
   if (!restaurant.is_open) {
     return {
@@ -182,7 +183,7 @@ export function previewOrder(user: User): PreviewOrderOutput {
   const confirmationId = `cfm_${crypto.randomBytes(12).toString('hex')}`;
   const highValue = cart.total > config.extraConfirmAbove;
 
-  dbRun(
+  await dbRun(
     `INSERT INTO confirmations (id, user_id, restaurant_id, cart_hash, total, high_value, created_at, expires_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     confirmationId,
@@ -238,21 +239,21 @@ export function previewOrder(user: User): PreviewOrderOutput {
 // place_order
 // ---------------------------------------------------------------------------
 
-function generateOrderId(): string {
+async function generateOrderId(): Promise<string> {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   for (let attempt = 0; attempt < 20; attempt++) {
     const bytes = crypto.randomBytes(6);
     let id = '';
     for (let i = 0; i < 6; i++) id += alphabet[bytes[i] % alphabet.length];
     const candidate = `TWG-${id}`;
-    if (!getOrderRow(candidate)) return candidate;
+    if (!(await getOrderRow(candidate))) return candidate;
   }
   return `TWG-${crypto.randomBytes(5).toString('hex').toUpperCase()}`;
 }
 
-export function placeOrder(user: User, input: PlaceOrderInputType): PlaceOrderOutput {
+export async function placeOrder(user: User, input: PlaceOrderInputType): Promise<PlaceOrderOutput> {
   const confirmationId = (input.confirmation_id || '').trim();
-  const conf = dbGet<ConfirmationRow>('SELECT * FROM confirmations WHERE id = ?', confirmationId);
+  const conf = await dbGet<ConfirmationRow>('SELECT * FROM confirmations WHERE id = ?', confirmationId);
 
   if (!conf || conf.user_id !== user.id) {
     return {
@@ -279,7 +280,7 @@ export function placeOrder(user: User, input: PlaceOrderInputType): PlaceOrderOu
     };
   }
 
-  const rows = getCartRows(user.id);
+  const rows = await getCartRows(user.id);
   if (rows.length === 0) {
     return {
       ok: false,
@@ -287,7 +288,7 @@ export function placeOrder(user: User, input: PlaceOrderInputType): PlaceOrderOu
       message: 'Your cart is empty or has changed since the preview was created. Call preview_order again to get a fresh confirmation.',
     };
   }
-  const cart = buildCart(user);
+  const cart = await buildCart(user);
   const restaurant = cart.restaurant!;
   if (!restaurant.is_open) {
     return {
@@ -327,14 +328,14 @@ export function placeOrder(user: User, input: PlaceOrderInputType): PlaceOrderOu
     };
   }
 
-  const orderId = generateOrderId();
+  const orderId = await generateOrderId();
   const placedAt = new Date(nowMs).toISOString();
   const etaMinutes = cart.eta_minutes ?? 30;
   const estimatedDeliveryAt = new Date(nowMs + etaMinutes * 60 * 1000).toISOString();
   const nextTransitionAt = nowMs + stageSecondsFor(0) * 1000;
 
-  dbTransaction(() => {
-    dbRun(
+  await dbTransaction(async () => {
+    await dbRun(
       `INSERT INTO orders (id, user_id, restaurant_id, status, stage_index, item_count, subtotal, total, eta_minutes, delivery_address, placed_at, updated_at, estimated_delivery_at, next_transition_at, confirmation_id)
        VALUES (?, ?, ?, 'PLACED', 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       orderId,
@@ -352,7 +353,7 @@ export function placeOrder(user: User, input: PlaceOrderInputType): PlaceOrderOu
       confirmationId,
     );
     for (const item of cart.items) {
-      dbRun(
+      await dbRun(
         `INSERT INTO order_items (order_id, dish_id, name, price, quantity, veg_type, allergens, prep_minutes, spice_level)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         orderId,
@@ -366,19 +367,19 @@ export function placeOrder(user: User, input: PlaceOrderInputType): PlaceOrderOu
         item.spice_level,
       );
     }
-    dbRun('INSERT INTO order_events (order_id, status, at, note) VALUES (?, ?, ?, ?)', orderId, 'PLACED', placedAt, STAGE_NOTES.PLACED ?? null);
-    dbRun('DELETE FROM cart_items WHERE user_id = ?', user.id);
-    dbRun('UPDATE confirmations SET used_at = ?, order_id = ? WHERE id = ?', placedAt, orderId, confirmationId);
+    await dbRun('INSERT INTO order_events (order_id, status, at, note) VALUES (?, ?, ?, ?)', orderId, 'PLACED', placedAt, STAGE_NOTES.PLACED ?? null);
+    await dbRun('DELETE FROM cart_items WHERE user_id = ?', user.id);
+    await dbRun('UPDATE confirmations SET used_at = ?, order_id = ? WHERE id = ?', placedAt, orderId, confirmationId);
   });
 
-  const order = orderRowToOrder(getOrderRow(orderId)!);
+  const order = await orderRowToOrder((await getOrderRow(orderId))!);
   orderBus.publish({ userId: user.id, order });
   return {
     ok: true,
     message: `${order.message} Order id: ${order.id}. Use track_order("${order.id}") to follow its status.`,
     order,
     // The cart is emptied when an order is placed; include the fresh (empty) cart so clients and agents stay in sync.
-    cart: viewCart(user).cart,
+    cart: (await viewCart(user)).cart,
   };
 }
 
@@ -386,7 +387,7 @@ export function placeOrder(user: User, input: PlaceOrderInputType): PlaceOrderOu
 // Simulator: PLACED -> ACCEPTED -> PREPARING -> OUT_FOR_DELIVERY -> DELIVERED
 // ---------------------------------------------------------------------------
 
-function advanceRow(row: OrderRow, atMs: number): OrderRow {
+async function advanceRow(row: OrderRow, atMs: number): Promise<OrderRow> {
   const idx = Math.max(0, STATUS_FLOW.indexOf(row.status as OrderStatus));
   if (row.status === 'CANCELLED' || row.status === 'DELIVERED' || idx >= STATUS_FLOW.length - 1) return row;
   const nextIdx = idx + 1;
@@ -394,7 +395,7 @@ function advanceRow(row: OrderRow, atMs: number): OrderRow {
   const atIso = new Date(atMs).toISOString();
   const delivered = nextStatus === 'DELIVERED';
   const nextTransition = delivered ? null : atMs + stageSecondsFor(nextIdx) * 1000;
-  dbRun(
+  await dbRun(
     'UPDATE orders SET status = ?, stage_index = ?, updated_at = ?, next_transition_at = ?, delivered_at = ? WHERE id = ?',
     nextStatus,
     nextIdx,
@@ -403,36 +404,36 @@ function advanceRow(row: OrderRow, atMs: number): OrderRow {
     delivered ? atIso : null,
     row.id,
   );
-  dbRun('INSERT INTO order_events (order_id, status, at, note) VALUES (?, ?, ?, ?)', row.id, nextStatus, atIso, STAGE_NOTES[nextStatus] ?? null);
-  return dbGet<OrderRow>('SELECT * FROM orders WHERE id = ?', row.id)!;
+  await dbRun('INSERT INTO order_events (order_id, status, at, note) VALUES (?, ?, ?, ?)', row.id, nextStatus, atIso, STAGE_NOTES[nextStatus] ?? null);
+  return (await dbGet<OrderRow>('SELECT * FROM orders WHERE id = ?', row.id))!;
 }
 
 /**
  * Advance every order whose next transition time has passed. Safe to call often:
  * the simulator interval calls it, and track/list calls it too so state is never stale.
  */
-export function advanceDueOrders(nowMs: number = Date.now()): number {
-  const due = dbAll<OrderRow>(
+export async function advanceDueOrders(nowMs: number = Date.now()): Promise<number> {
+  const due = await dbAll<OrderRow>(
     `SELECT * FROM orders WHERE next_transition_at IS NOT NULL AND next_transition_at <= ? AND status NOT IN ('DELIVERED', 'CANCELLED') ORDER BY next_transition_at ASC`,
     nowMs,
   );
   let transitions = 0;
   for (const original of due) {
     const atMs = Math.min(Math.max(original.next_transition_at ?? nowMs, new Date(original.placed_at).getTime()), nowMs);
-    const row = advanceRow(original, atMs);
+    const row = await advanceRow(original, atMs);
     transitions++;
-    orderBus.publish({ userId: row.user_id, order: orderRowToOrder(row) });
+    orderBus.publish({ userId: row.user_id, order: await orderRowToOrder(row) });
   }
   return transitions;
 }
 
 /** Force the next stage immediately (demo / tests). Returns the updated order. */
-export function forceAdvanceOrder(orderId: string): Order | null {
-  const row = getOrderRow(orderId);
+export async function forceAdvanceOrder(orderId: string): Promise<Order | null> {
+  const row = await getOrderRow(orderId);
   if (!row) return null;
   if (row.status === 'DELIVERED' || row.status === 'CANCELLED') return orderRowToOrder(row);
-  const updated = advanceRow(row, Date.now());
-  const order = orderRowToOrder(updated);
+  const updated = await advanceRow(row, Date.now());
+  const order = await orderRowToOrder(updated);
   orderBus.publish({ userId: updated.user_id, order });
   return order;
 }
@@ -443,7 +444,7 @@ export function startSimulator(intervalMs = 1000): void {
   if (simulatorTimer) return;
   simulatorTimer = setInterval(() => {
     try {
-      advanceDueOrders();
+      void advanceDueOrders().catch((err) => console.error('[simulator] tick failed', err));
     } catch (err) {
       console.error('[simulator] tick failed', err);
     }
@@ -462,40 +463,40 @@ export function stopSimulator(): void {
 // track_order / cancel_order / history
 // ---------------------------------------------------------------------------
 
-export function trackOrder(user: User, input: TrackOrderInputType): TrackOrderOutput {
-  advanceDueOrders();
+export async function trackOrder(user: User, input: TrackOrderInputType): Promise<TrackOrderOutput> {
+  await advanceDueOrders();
   let row: OrderRow | undefined;
   const wanted = input.order_id?.trim();
   if (wanted) {
-    row = getOrderRow(wanted);
+    row = await getOrderRow(wanted);
     if (!row || row.user_id !== user.id) {
       return { ok: false, code: 'ORDER_NOT_FOUND', message: `No order "${wanted}" was found for your account. Use the order id returned by place_order, or omit order_id to track your latest order.` };
     }
   } else {
     row =
-      dbGet<OrderRow>(
+      (await dbGet<OrderRow>(
         `SELECT * FROM orders WHERE user_id = ? AND status NOT IN ('DELIVERED', 'CANCELLED') ORDER BY placed_at DESC LIMIT 1`,
         user.id,
-      ) ?? dbGet<OrderRow>('SELECT * FROM orders WHERE user_id = ? ORDER BY placed_at DESC LIMIT 1', user.id);
+      )) ?? (await dbGet<OrderRow>('SELECT * FROM orders WHERE user_id = ? ORDER BY placed_at DESC LIMIT 1', user.id));
     if (!row) {
       return { ok: false, code: 'ORDER_NOT_FOUND', message: 'You have no orders yet. Add items to your cart, preview the order and place it first.' };
     }
   }
-  const order = orderRowToOrder(row);
+  const order = await orderRowToOrder(row);
   const parts = [`Order ${order.id} is ${order.status} (${order.status_label})`];
   parts.push(order.message);
   if (order.next_status) parts.push(`Next update: ${STATUS_LABELS[order.next_status]}.`);
   return { ok: true, message: parts.join(' '), order };
 }
 
-export function cancelOrder(user: User, input: CancelOrderInputType): CancelOrderOutput {
-  advanceDueOrders();
-  const row = getOrderRow(input.order_id);
+export async function cancelOrder(user: User, input: CancelOrderInputType): Promise<CancelOrderOutput> {
+  await advanceDueOrders();
+  const row = await getOrderRow(input.order_id);
   if (!row || row.user_id !== user.id) {
     return { ok: false, code: 'ORDER_NOT_FOUND', message: `No order "${input.order_id}" was found for your account.` };
   }
   if (row.status === 'CANCELLED') {
-    return { ok: false, code: 'CANNOT_CANCEL', message: `Order ${row.id} is already cancelled.`, order: orderRowToOrder(row) };
+    return { ok: false, code: 'CANNOT_CANCEL', message: `Order ${row.id} is already cancelled.`, order: await orderRowToOrder(row) };
   }
   if (!CANCELLABLE.includes(row.status as OrderStatus)) {
     return {
@@ -505,20 +506,20 @@ export function cancelOrder(user: User, input: CancelOrderInputType): CancelOrde
         row.status === 'DELIVERED'
           ? `Order ${row.id} has already been delivered and can no longer be cancelled.`
           : `Order ${row.id} is already ${row.status.toLowerCase().replace(/_/g, ' ')} and can no longer be cancelled.`,
-      order: orderRowToOrder(row),
+      order: await orderRowToOrder(row),
     };
   }
   const nowIso = new Date().toISOString();
   const reason = input.reason?.trim() || 'Cancelled by user';
-  dbRun(
+  await dbRun(
     `UPDATE orders SET status = 'CANCELLED', cancelled_at = ?, updated_at = ?, next_transition_at = NULL, cancel_reason = ? WHERE id = ?`,
     nowIso,
     nowIso,
     reason,
     row.id,
   );
-  dbRun('INSERT INTO order_events (order_id, status, at, note) VALUES (?, ?, ?, ?)', row.id, 'CANCELLED', nowIso, reason);
-  const order = orderRowToOrder(getOrderRow(row.id)!);
+  await dbRun('INSERT INTO order_events (order_id, status, at, note) VALUES (?, ?, ?, ?)', row.id, 'CANCELLED', nowIso, reason);
+  const order = await orderRowToOrder((await getOrderRow(row.id))!);
   orderBus.publish({ userId: user.id, order });
   return { ok: true, message: `Order ${order.id} from ${order.restaurant.name} was cancelled. You were not charged.`, order };
 }
@@ -527,17 +528,17 @@ export interface UpdateOrderWithCartOutput extends Record<string, unknown> {
   ok: true;
   message: string;
   order: Order;
-  cart: ReturnType<typeof viewCart>['cart'];
+  cart: Cart;
 }
 
 /** Merge the user's current cart into an active order from the same restaurant. */
-export function updateOrderWithCart(
+export async function updateOrderWithCart(
   user: User,
   orderIdRaw: string,
-): UpdateOrderWithCartOutput | ({ ok: false; code: string; message: string } & Record<string, unknown>) {
-  advanceDueOrders();
+): Promise<UpdateOrderWithCartOutput | ({ ok: false; code: string; message: string } & Record<string, unknown>)> {
+  await advanceDueOrders();
   const orderId = orderIdRaw.trim().toUpperCase();
-  const row = getOrderRow(orderId);
+  const row = await getOrderRow(orderId);
   if (!row || row.user_id !== user.id) {
     return { ok: false, code: 'ORDER_NOT_FOUND', message: `No order "${orderIdRaw}" was found for your account.` };
   }
@@ -549,7 +550,7 @@ export function updateOrderWithCart(
     };
   }
 
-  const cartRows = getCartRows(user.id);
+  const cartRows = await getCartRows(user.id);
   if (cartRows.length === 0) {
     return { ok: false, code: 'CART_EMPTY', message: 'Your cart is empty. Add an item first, then update this order.' };
   }
@@ -577,22 +578,22 @@ export function updateOrderWithCart(
 
   const now = Date.now();
   const nowIso = new Date(now).toISOString();
-  dbTransaction(() => {
+  await dbTransaction(async () => {
     for (const cartRow of cartRows) {
-      const existing = dbGet<OrderItemRow>(
+      const existing = await dbGet<OrderItemRow>(
         'SELECT * FROM order_items WHERE order_id = ? AND dish_id = ?',
         row.id,
         cartRow.id,
       );
       if (existing) {
-        dbRun(
+        await dbRun(
           'UPDATE order_items SET quantity = quantity + ? WHERE order_id = ? AND dish_id = ?',
           cartRow.quantity,
           row.id,
           cartRow.id,
         );
       } else {
-        dbRun(
+        await dbRun(
           `INSERT INTO order_items (order_id, dish_id, name, price, quantity, veg_type, allergens, prep_minutes, spice_level)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           row.id,
@@ -608,17 +609,17 @@ export function updateOrderWithCart(
       }
     }
 
-    const totals = dbGet<{ item_count: number; subtotal: number; max_prep: number }>(
+    const totals = (await dbGet<{ item_count: number; subtotal: number; max_prep: number }>(
       `SELECT COALESCE(SUM(quantity), 0) AS item_count,
               COALESCE(SUM(price * quantity), 0) AS subtotal,
               COALESCE(MAX(prep_minutes), 0) AS max_prep
        FROM order_items WHERE order_id = ?`,
       row.id,
-    )!;
+    ))!;
     const travel = travelInfo(user, restaurant, config.riderSpeedKmh);
     const etaMinutes = totals.max_prep + travel.travel_minutes;
     const estimatedDeliveryAt = new Date(now + etaMinutes * 60 * 1000).toISOString();
-    dbRun(
+    await dbRun(
       `UPDATE orders SET item_count = ?, subtotal = ?, total = ?, eta_minutes = ?, updated_at = ?, estimated_delivery_at = ? WHERE id = ?`,
       totals.item_count,
       totals.subtotal,
@@ -628,44 +629,45 @@ export function updateOrderWithCart(
       estimatedDeliveryAt,
       row.id,
     );
-    dbRun('DELETE FROM cart_items WHERE user_id = ?', user.id);
+    await dbRun('DELETE FROM cart_items WHERE user_id = ?', user.id);
   });
 
-  const order = orderRowToOrder(getOrderRow(row.id)!);
+  const order = await orderRowToOrder((await getOrderRow(row.id))!);
   orderBus.publish({ userId: user.id, order });
   return {
     ok: true,
     message: `Order ${order.id} was updated with the items from your cart.`,
     order,
-    cart: viewCart(user).cart,
+    cart: (await viewCart(user)).cart,
   };
 }
 
-export function listOrders(user: User, limit = 20): Order[] {
-  advanceDueOrders();
-  return dbAll<OrderRow>('SELECT * FROM orders WHERE user_id = ? ORDER BY placed_at DESC LIMIT ?', user.id, limit).map(orderRowToOrder);
+export async function listOrders(user: User, limit = 20): Promise<Order[]> {
+  await advanceDueOrders();
+  const rows = await dbAll<OrderRow>('SELECT * FROM orders WHERE user_id = ? ORDER BY placed_at DESC LIMIT ?', user.id, limit);
+  return Promise.all(rows.map(orderRowToOrder));
 }
 
-export function listActiveOrders(user: User): Order[] {
-  advanceDueOrders();
-  return dbAll<OrderRow>(`SELECT * FROM orders WHERE user_id = ? ORDER BY placed_at DESC LIMIT 5`, user.id)
-    .map(orderRowToOrder)
-    .filter((o) => o.status !== 'DELIVERED' && o.status !== 'CANCELLED');
+export async function listActiveOrders(user: User): Promise<Order[]> {
+  await advanceDueOrders();
+  const rows = await dbAll<OrderRow>(`SELECT * FROM orders WHERE user_id = ? ORDER BY placed_at DESC LIMIT 5`, user.id);
+  const orders = await Promise.all(rows.map(orderRowToOrder));
+  return orders.filter((o) => o.status !== 'DELIVERED' && o.status !== 'CANCELLED');
 }
 
-export function getOrderForUser(user: User, orderId: string): Order | null {
-  advanceDueOrders();
-  const row = getOrderRow(orderId);
+export async function getOrderForUser(user: User, orderId: string): Promise<Order | null> {
+  await advanceDueOrders();
+  const row = await getOrderRow(orderId);
   if (!row || row.user_id !== user.id) return null;
   return orderRowToOrder(row);
 }
 
-export function getPastOrders(user: User, limit = 5): GetPastOrdersOutput {
-  advanceDueOrders();
-  const rows = dbAll<OrderRow>(`SELECT * FROM orders WHERE user_id = ? AND status != 'CANCELLED' ORDER BY placed_at DESC LIMIT ?`, user.id, limit);
-  const orders = rows.map(orderRowToOrder);
+export async function getPastOrders(user: User, limit = 5): Promise<GetPastOrdersOutput> {
+  await advanceDueOrders();
+  const rows = await dbAll<OrderRow>(`SELECT * FROM orders WHERE user_id = ? AND status != 'CANCELLED' ORDER BY placed_at DESC LIMIT ?`, user.id, limit);
+  const orders = await Promise.all(rows.map(orderRowToOrder));
 
-  const aggregates = dbAll<{ dish_id: string; name: string; restaurant_id: string; times_ordered: number; last_price: number; last_at: string }>(
+  const aggregates = await dbAll<{ dish_id: string; name: string; restaurant_id: string; times_ordered: number; last_price: number; last_at: string }>(
     `SELECT oi.dish_id AS dish_id, oi.name AS name, o.restaurant_id AS restaurant_id, SUM(oi.quantity) AS times_ordered,
             MAX(oi.price) AS last_price, MAX(o.placed_at) AS last_at
      FROM order_items oi JOIN orders o ON o.id = oi.order_id
@@ -697,10 +699,10 @@ export function getPastOrders(user: User, limit = 5): GetPastOrdersOutput {
 }
 
 /** Auto-cancel helper for the eval harness cleanup (not exposed via API). */
-export function _debugCancelAll(userId: string): void {
-  const rows = dbAll<OrderRow>(`SELECT * FROM orders WHERE user_id = ? AND status NOT IN ('DELIVERED','CANCELLED')`, userId);
+export async function _debugCancelAll(userId: string): Promise<void> {
+  const rows = await dbAll<OrderRow>(`SELECT * FROM orders WHERE user_id = ? AND status NOT IN ('DELIVERED','CANCELLED')`, userId);
   const nowIso = new Date().toISOString();
   for (const r of rows) {
-    dbRun(`UPDATE orders SET status='CANCELLED', cancelled_at=?, updated_at=?, next_transition_at=NULL, cancel_reason='eval cleanup' WHERE id=?`, nowIso, nowIso, r.id);
+    await dbRun(`UPDATE orders SET status='CANCELLED', cancelled_at=?, updated_at=?, next_transition_at=NULL, cancel_reason='eval cleanup' WHERE id=?`, nowIso, nowIso, r.id);
   }
 }

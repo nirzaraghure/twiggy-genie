@@ -16,7 +16,7 @@ export function createMcpRouter(): Router {
 
   router.post('/', async (req: Request, res: Response) => {
     const token = extractBearer(req);
-    const user = getUserByToken(token);
+    const user = await getUserByToken(token);
     if (!user) {
       res
         .status(401)

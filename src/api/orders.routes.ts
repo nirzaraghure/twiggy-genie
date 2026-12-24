@@ -19,18 +19,18 @@ export function createOrdersRouter(): Router {
   router.use(requireAuth);
 
   // GET /api/orders — newest first
-  router.get('/', (_req, res) => {
+  router.get('/', async (_req, res) => {
     const user = currentUser(res);
-    res.json({ ok: true, orders: listOrders(user) });
+    res.json({ ok: true, orders: await listOrders(user) });
   });
 
   // POST /api/orders/preview — returns { confirmation_id, expires_at, preview }
-  router.post('/preview', (_req, res) => {
-    sendResult(res, previewOrder(currentUser(res)));
+  router.post('/preview', async (_req, res) => {
+    sendResult(res, await previewOrder(currentUser(res)));
   });
 
   // POST /api/orders — { confirmation_id, confirm_over_budget? }
-  router.post('/', (req, res) => {
+  router.post('/', async (req, res) => {
     const parsed = PlaceOrderBodySchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({
@@ -41,14 +41,14 @@ export function createOrdersRouter(): Router {
       });
       return;
     }
-    sendResult(res, placeOrder(currentUser(res), parsed.data), 201);
+    sendResult(res, await placeOrder(currentUser(res), parsed.data), 201);
   });
 
   // GET /api/orders/:id
-  router.get('/:id', (req, res) => {
+  router.get('/:id', async (req, res) => {
     const user = currentUser(res);
     const id = String(req.params.id);
-    const order = getOrderForUser(user, id);
+    const order = await getOrderForUser(user, id);
     if (!order) {
       res.status(404).json({ ok: false, error: { code: 'ORDER_NOT_FOUND', message: `No order "${id}" for this user.` } });
       return;
@@ -57,34 +57,34 @@ export function createOrdersRouter(): Router {
   });
 
   // POST /api/orders/:id/cancel
-  router.post('/:id/cancel', (req, res) => {
+  router.post('/:id/cancel', async (req, res) => {
     const parsed = CancelOrderBodySchema.safeParse(req.body ?? {});
-    sendResult(res, cancelOrder(currentUser(res), { order_id: String(req.params.id), reason: parsed.success ? parsed.data.reason : undefined }));
+    sendResult(res, await cancelOrder(currentUser(res), { order_id: String(req.params.id), reason: parsed.success ? parsed.data.reason : undefined }));
   });
 
   // POST /api/orders/:id/add-cart — merge the current cart into an active order
-  router.post('/:id/add-cart', (req, res) => {
-    sendResult(res, updateOrderWithCart(currentUser(res), String(req.params.id)));
+  router.post('/:id/add-cart', async (req, res) => {
+    sendResult(res, await updateOrderWithCart(currentUser(res), String(req.params.id)));
   });
 
   // POST /api/orders/:id/advance — force the simulator to advance one stage (demo/tests)
-  router.post('/:id/advance', (req, res) => {
+  router.post('/:id/advance', async (req, res) => {
     const user = currentUser(res);
     const id = String(req.params.id);
-    const existing = getOrderForUser(user, id);
+    const existing = await getOrderForUser(user, id);
     if (!existing) {
       res.status(404).json({ ok: false, error: { code: 'ORDER_NOT_FOUND', message: `No order "${id}" for this user.` } });
       return;
     }
-    const order = forceAdvanceOrder(id);
+    const order = await forceAdvanceOrder(id);
     res.json({ ok: true, order });
   });
 
   // GET /api/orders/:id/stream — Server-Sent Events with live status pushes (G3)
-  router.get('/:id/stream', (req, res) => {
+  router.get('/:id/stream', async (req, res) => {
     const user = currentUser(res);
     const id = String(req.params.id).toUpperCase();
-    const initial = getOrderForUser(user, id);
+    const initial = await getOrderForUser(user, id);
     if (!initial) {
       res.status(404).json({ ok: false, error: { code: 'ORDER_NOT_FOUND', message: `No order "${id}" for this user.` } });
       return;
@@ -126,13 +126,13 @@ export function createOrdersRouter(): Router {
 export function createTrackRouter(): Router {
   const router = Router();
   router.use(requireAuth);
-  router.get('/', (req, res) => {
-    sendResult(res, trackOrder(currentUser(res), {}));
+  router.get('/', async (req, res) => {
+    sendResult(res, await trackOrder(currentUser(res), {}));
   });
-  router.get('/:id', (req, res) => {
+  router.get('/:id', async (req, res) => {
     const rawId = (req.params as Record<string, string | undefined>).id;
     const id = rawId ? String(rawId) : undefined;
-    sendResult(res, trackOrder(currentUser(res), { order_id: id }));
+    sendResult(res, await trackOrder(currentUser(res), { order_id: id }));
   });
   return router;
 }

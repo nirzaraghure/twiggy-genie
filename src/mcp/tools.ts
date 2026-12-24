@@ -112,7 +112,7 @@ export function registerTools(server: McpServer, user: User): void {
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
     async (args) => {
-      const result = addToCart(user, args);
+      const result = await addToCart(user, args);
       return result.ok ? okResult(result) : errorResult(result);
     },
   );
@@ -128,7 +128,7 @@ export function registerTools(server: McpServer, user: User): void {
       outputSchema: ViewCartOutputSchema.shape,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    async () => okResult(viewCart(user)),
+    async () => okResult(await viewCart(user)),
   );
 
   // -------------------------------------------------------------------------
@@ -147,7 +147,7 @@ export function registerTools(server: McpServer, user: User): void {
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
     async () => {
-      const result = previewOrder(user);
+      const result = await previewOrder(user);
       return result.ok ? okResult(result) : errorResult(result);
     },
   );
@@ -169,7 +169,7 @@ export function registerTools(server: McpServer, user: User): void {
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
     },
     async (args) => {
-      const result = placeOrder(user, args);
+      const result = await placeOrder(user, args);
       return result.ok ? okResult(result) : errorResult(result);
     },
   );
@@ -189,7 +189,7 @@ export function registerTools(server: McpServer, user: User): void {
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async (args) => {
-      const result = trackOrder(user, args);
+      const result = await trackOrder(user, args);
       return result.ok ? okResult(result) : errorResult(result);
     },
   );
@@ -208,7 +208,7 @@ export function registerTools(server: McpServer, user: User): void {
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
     },
     async (args) => {
-      const result = cancelOrder(user, args);
+      const result = await cancelOrder(user, args);
       return result.ok ? okResult(result) : errorResult(result);
     },
   );
@@ -228,7 +228,7 @@ export function registerTools(server: McpServer, user: User): void {
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
     async (args) => {
-      const result = updateCartItem(user, args.dish_id, args.quantity);
+      const result = await updateCartItem(user, args.dish_id, args.quantity);
       return result.ok ? okResult(result) : errorResult(result);
     },
   );
@@ -241,7 +241,7 @@ export function registerTools(server: McpServer, user: User): void {
       outputSchema: ClearCartOutputSchema.shape,
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
     },
-    async () => okResult(clearCart(user)),
+    async () => okResult(await clearCart(user)),
   );
 
   server.registerTool(
@@ -254,7 +254,7 @@ export function registerTools(server: McpServer, user: User): void {
       outputSchema: GetPastOrdersOutputSchema.shape,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    async (args) => okResult(getPastOrders(user, args.limit ?? 5)),
+    async (args) => okResult(await getPastOrders(user, args.limit ?? 5)),
   );
 }
 
