@@ -108,11 +108,13 @@ export async function runLlmAgent(ctx: AgentContext): Promise<AgentRunResult> {
   const pureYes = isPureAffirmative(lastUser);
   const prevGate: LlmGate | null = ctx.state.llmGate ?? null;
   let armed: LlmGate | null = null;
+  let blockPreviewForTurn = false;
   const notes: string[] = [];
 
   // --- Code-level confirmation gate (decided BEFORE the model runs) ---------
   if (prevGate) {
     if (pureYes) {
+      blockPreviewForTurn = prevGate.high_value;
       if (prevGate.high_value && prevGate.stage === 'initial') {
         // First yes to a high-value preview: not enough. The model must ask again citing the total.
         ctx.state.llmGate = { ...prevGate, stage: 'high_value', previewTurn: ctx.turnIndex };
@@ -170,6 +172,19 @@ export async function runLlmAgent(ctx: AgentContext): Promise<AgentRunResult> {
           }
           return { ok, ...data, ...(ok ? {} : { message: msg ?? data.message }) };
         };
+
+        // A high-value order must keep its existing confirmation gate until the
+        // second explicit yes. Do not let the model create a fresh preview and
+        // reset the gate back to the initial stage.
+        if (info.name === 'preview_order' && blockPreviewForTurn) {
+          const message =
+            'PREVIEW_NOT_ALLOWED: this high-value order is awaiting its second explicit confirmation. Ask for that confirmation; do not create a new preview.';
+          return finish(
+            false,
+            { ok: false, code: 'PREVIEW_NOT_ALLOWED', message },
+            'preview_order blocked: awaiting second high-value confirmation',
+          );
+        }
 
         // ---- Code-level gate for place_order ----
         if (info.name === 'place_order') {
